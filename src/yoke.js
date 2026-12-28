@@ -16,7 +16,7 @@
 //   'change'   { changes: [ { type: 'axis' | 'hat' | 'button' | 'magneto' | 'switch', ... } ] }   one per report
 //   'input'    { frame, bytes, state }                            every report whose bytes differ from the last one
 //   'disconnect', 'log' { message }, 'error' { message }
-import { BUTTON_COUNT, BUTTON_BY_NUMBER, SWITCHES, toHex } from './protocol.js';
+import { BUTTON_COUNT, BUTTON_BY_NUMBER, SWITCHES, VENDOR_ID, PRODUCT_ID, toHex } from './protocol.js';
 import { parseReport } from './report.js';
 import { normalizeAxis, normCalibration, DEFAULT_CALIBRATION } from './axes.js';
 import { namedControls } from './controls.js';
@@ -57,6 +57,9 @@ export class Yoke extends EventTarget {
 
   async open() {
     if (!this.hidDevice) return this;
+    if (this.hidDevice.vendorId !== VENDOR_ID || this.hidDevice.productId !== PRODUCT_ID) {
+      throw new Error(`This is ${this.hidDevice.productName || 'another device'}, not the yoke. Pick the yoke.`);
+    }
     try { if (!this.hidDevice.opened) await this.hidDevice.open(); } catch (e) {
       throw new Error(`Could not open the yoke (${e.message}). Quit any other program that uses it, unplug it, plug it back in and try again.`);
     }
@@ -134,7 +137,7 @@ export class Yoke extends EventTarget {
   }
 
   /** Close, and make the browser forget the permission, so the next connect() shows the chooser again. */
-  async forget() { await this.close(); await this.hidDevice?.forget?.(); }
+  async forget() { await this.close(); if (this.hidDevice?.vendorId === VENDOR_ID && this.hidDevice?.productId === PRODUCT_ID) await this.hidDevice.forget?.(); }
 }
 
 function sameBytes(a, b) {

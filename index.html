@@ -21,6 +21,8 @@
 <p id="noHid" hidden>This browser can't talk to USB HID devices. The pretend yoke always works; to read a real yoke
   here, press <b>Use as game controller</b>, or open this page in <b>Chrome</b> or <b>Edge</b> on a computer.</p>
 
+<p id="wrongDevice" class="wrong" hidden><span id="wrongText"></span> <small>(it is left alone: another AvioWeave page may use it)</small> <button type="button" id="pickAgain">Pick the yoke</button></p>
+
 <main>
   <div class="stage">
     <div class="col-yoke">
@@ -29,12 +31,17 @@
         <canvas id="picture" class="pic" width="900" height="560"></canvas>
         <p id="raw" class="raw" title="The last input report, byte by byte (hex), and how many reports came in"></p>
         <div id="chips" class="chips" aria-label="Buttons 1 to 35: lit while held"></div>
-        <div class="tools">
+        <div id="calBar" class="tools cal" hidden>
+          <b id="calStep"></b> <span id="calText"></span> <span class="holdBar"><span id="calHold"></span></span>
+          <button type="button" id="calBack">Back</button> <button type="button" id="calSkip">Skip</button> <button type="button" id="calCancel">Cancel</button>
+          <span id="calHint" class="warnText"></span>
+        </div>
+        <div class="tools" id="toolsRow">
           <button type="button" id="copyReport" title="Copy a plain-text report (browser, ids, description, the last reports and the button log) to paste into a message">Copy report</button>
           <button type="button" id="clearLog">Clear log</button>
           <label><input type="checkbox" id="invertRoll"> flip roll</label>
           <label><input type="checkbox" id="invertPitch"> flip pitch</label>
-          <button type="button" id="calibrate" title="Turn and push/pull the yoke to all its stops for 8 seconds, then let go">Calibrate</button>
+          <button type="button" id="calibrate" title="Five steps: rest, left, right, push, pull. Each one moves on by itself once you hold the position for half a second">Calibrate</button>
           <span id="yokeList" class="yokeList"></span>
         </div>
         <div class="tools feel" title="Software only: the yoke has no motor, so nothing here makes it harder to turn; these change how its movement reaches the airplane">

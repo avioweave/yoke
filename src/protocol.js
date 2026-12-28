@@ -8,6 +8,7 @@
 export const VENDOR_ID = 0x294b;
 export const PRODUCT_ID = 0x1900;
 // Early units reportedly used Microchip's shared vendor id before the maker had its own (OpenFlight only; unconfirmed).
+// Listed for reference only: the chooser offers 294B:1900 alone, because 04D8 is shared by many unrelated devices.
 export const OLD_VENDOR_ID = 0x04d8;
 export const OLD_PRODUCT_ID = 0xe6d6;
 

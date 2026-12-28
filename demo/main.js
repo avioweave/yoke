@@ -6,14 +6,16 @@
 //   index.html?flat=1           acts as if the browser had no WebGL (no 3D view; the word list carries everything)
 // The pretend yoke is a mock HID device (src/mock.js) with the real yoke's description, so everything you click
 // goes through the same report parsing as a real yoke.
-import { Yokes, createMockYokes, BUTTONS, BUTTON_BY_NUMBER, SWITCHES, VERSION, calibrationFrom } from '../src/index.js';
+import { Yokes, createMockYokes, createCalibration, BUTTONS, BUTTON_BY_NUMBER, SWITCHES, VERSION } from '../src/index.js';
 import { createAirplane, fromYoke, step, partItems, hasPower, avionicsOn, starterTurning } from './airplane.js';
 import { drawPicture, hitTest, PICTURE_W, PICTURE_H } from './picture.js';
 import { createView3d } from './scene3d.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const bus = params.has('mock') ? createMockYokes(Math.max(1, Math.min(4, Number(params.get('yokes')) || 1))) : null;
+// ?mock=1&device=pedals: the pretend device behind Connect is NOT a yoke (tests the wrong-device message)
+const wrongPretend = params.get('device') === 'pedals' ? { productId: 0x1902, productName: 'Rudder pedals (pretend)' } : {};
+const bus = params.has('mock') ? createMockYokes(Math.max(1, Math.min(4, Number(params.get('yokes')) || 1)), wrongPretend) : null;
 const yokes = new Yokes(bus ? { hid: bus.hid, gamepads: bus.gamepads } : {});
 const support = Yokes.support();
 const pretendBus = createMockYokes(1);
@@ -83,13 +85,22 @@ function listYokes() {
     : 'live from the yoke: move anything and it lights up here';
 }
 
+function showWrong(err) {
+  $('wrongDevice').hidden = !err;
+  $('wrongText').textContent = err ? err.message : '';
+}
 $('connect').onclick = async () => {
-  try { await yokes.connect(); } catch (err) { if (err.name !== 'NotFoundError') log(`⚠ ${err.message}`); else log('no yoke picked'); }
+  showWrong(null);
+  try { await yokes.connect(); } catch (err) {
+    if (err.name === 'WrongDeviceError') { showWrong(err); log(`⚠ ${err.message}`); }
+    else if (err.name !== 'NotFoundError') log(`⚠ ${err.message}`); else log('no yoke picked');
+  }
 };
+$('pickAgain').onclick = () => $('connect').click();
 $('useGamepad').onclick = () => {
   try { yokes.useGamepad(); log('watching game controllers: move the yoke or press a button so the browser shows it'); } catch (err) { log(`⚠ ${err.message}`); }
 };
-$('forgetAll').onclick = async () => { await yokes.forgetAll(); yokes.stopGamepad?.(); log('forgot every yoke'); listYokes(); };
+$('forgetAll').onclick = async () => { await yokes.forgetAll(); yokes.stopGamepad?.(); log('forgot every yoke (other devices are left alone)'); listYokes(); };
 if (!bus && !(support.hid && support.secure)) { $('connect').hidden = true; $('noHid').hidden = false; }
 
 // ---------------------------------------------------------------- settings
@@ -102,28 +113,38 @@ const speedChanged = () => { plane.airspeed = Number($('airspeed').value); $('ai
 $('airspeed').oninput = speedChanged; speedChanged();
 $('loading').onchange = (e) => { plane.feel.loading = e.target.checked; };
 $('clearLog').onclick = () => { logLines.length = 0; $('log').textContent = ''; };
+// Calibration: five steps that move on by themselves once the position is held about half a second (no Next
+// button); Back, Skip and Cancel; a hint after 10 s with no movement. The steps live in src/calibration.js.
+let cal = null, calYoke = null;
+function stopCal() { cal = null; calYoke = null; $('calBar').hidden = true; $('toolsRow').hidden = false; }
 $('calibrate').onclick = () => {
-  const y = active(), xs = [], ys = [], btn = $('calibrate');
-  const take = () => { if (y.state.raw.x != null) { xs.push(y.state.raw.x); ys.push(y.state.raw.y); } };
-  y.addEventListener('input', take);
-  btn.disabled = true;
-  log(`calibrating ${y === pretend ? 'the pretend yoke' : y.id}: turn and push / pull to every stop, then let go (8 s)`);
-  let left = 8;
-  const timer = setInterval(() => {
-    btn.textContent = `Calibrating ${--left}…`;
-    if (left > 0) return;
-    clearInterval(timer); y.removeEventListener('input', take);
-    btn.disabled = false; btn.textContent = 'Calibrate';
-    try {
-      const rx = y.state.raw.x, ry = y.state.raw.y;
-      const roll = calibrationFrom(xs, rx, { deadzone: settings.deadzone, expo: settings.expo, invert: settings.invertRoll });
-      const pitch = calibrationFrom(ys, ry, { deadzone: settings.deadzone, expo: settings.expo, invert: settings.invertPitch });
-      y.setCalibration(y.axisMap.roll === 'x' ? 'roll' : 'pitch', roll);
-      y.setCalibration(y.axisMap.pitch === 'y' ? 'pitch' : 'roll', pitch);
-      log(`calibrated: x ${roll.min}..${roll.center}..${roll.max}, y ${pitch.min}..${pitch.center}..${pitch.max} (raw min..rest..max)`);
-    } catch (err) { log(`⚠ calibration needs the yoke moved to its stops and let go (${err.message})`); }
-  }, 1000);
+  calYoke = active(); cal = createCalibration();
+  $('toolsRow').hidden = true; $('calBar').hidden = false;
+  log(`calibrating ${calYoke === pretend ? 'the pretend yoke' : calYoke.id}: follow the steps; each moves on by itself`);
 };
+$('calBack').onclick = () => cal?.back();
+$('calSkip').onclick = () => cal?.skip();
+$('calCancel').onclick = () => { cal?.cancel(); log('calibration cancelled: nothing changed'); stopCal(); };
+function calFrame(now) {
+  if (!cal) return;
+  if (calYoke.closed) { log('calibration stopped: the yoke went away'); stopCal(); return; }
+  const st = cal.update(calYoke.state.raw, now);
+  if (st.done) {
+    const x = calYoke.axisMap.roll === 'x' ? 'roll' : 'pitch', y = x === 'roll' ? 'pitch' : 'roll';
+    try {
+      if (st.result.roll) calYoke.setCalibration(x, st.result.roll);
+      if (st.result.pitch) calYoke.setCalibration(y, st.result.pitch);
+      const c = calYoke.calibration;
+      log(`calibrated: roll ${c.roll.min}..${c.roll.center}..${c.roll.max}, pitch ${c.pitch.min}..${c.pitch.center}..${c.pitch.max} (raw stop..rest..stop)`);
+    } catch (err) { log(`⚠ calibration not applied (${err.message})`); }
+    stopCal(); return;
+  }
+  $('calStep').textContent = `Step ${st.index + 1} of ${st.count}:`;
+  $('calText').textContent = st.text;
+  $('calHold').style.width = `${Math.round(st.holding * 100)}%`;
+  $('calHint').textContent = st.hint;
+  $('calBack').disabled = st.index === 0;
+}
 
 // ---------------------------------------------------------------- the picture: live, and clickable for pretend yokes
 const pic = $('picture'), ctx = pic.getContext('2d');
@@ -243,6 +264,7 @@ function tick(dt) {
 function frame() {
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   tick(dt);
+  calFrame(now);
   requestAnimationFrame(frame);
 }
 
@@ -251,6 +273,7 @@ const demo = {
   /** advance the pretend airplane and redraw (tests) */
   tick(dt = 0.1) { tick(dt); return plane; },
   get pretend() { return pretend; },
+  get calibration() { return cal; },
 };
 window.demo = demo;
 

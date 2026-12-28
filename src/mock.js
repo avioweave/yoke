@@ -47,7 +47,7 @@ function makeMock(opts, index) {
 
   const hidDevice = new EventTarget();
   Object.assign(hidDevice, {
-    vendorId: VENDOR_ID, productId: PRODUCT_ID, productName: 'Pretend yoke', opened: false,
+    vendorId: opts.vendorId ?? VENDOR_ID, productId: opts.productId ?? PRODUCT_ID, productName: opts.productName ?? 'Pretend yoke', opened: false,
     collections: opts.noDescriptor ? [] : yokeCollections(),
     async open() { if (opts.failOpen) throw new DOMException('Failed to open the device.', 'NotAllowedError'); this.opened = true; if (!opts.quietOnOpen) setTimeout(send, 0); },
     async close() { this.opened = false; },
@@ -103,10 +103,11 @@ function makeMock(opts, index) {
 
 /**
  * n pretend yokes behind one pretend navigator.hid (and a pretend navigator.getGamepads()).
- * opts: { failOpen, noDescriptor, quietOnOpen }
+ * opts: { failOpen, noDescriptor, quietOnOpen, vendorId, productId, productName (pose as another device),
+ *         each: [per-device overrides of the same keys] }
  */
 export function createMockYokes(n = 1, opts = {}) {
-  const mocks = Array.from({ length: n }, (_, i) => makeMock(opts, i));
+  const mocks = Array.from({ length: n }, (_, i) => makeMock({ ...opts, ...(opts.each?.[i] || {}) }, i));
   const hid = new EventTarget();
   const granted = new Set();
   const ok = (filters) => filters?.some((f) => f.vendorId === VENDOR_ID && f.productId === PRODUCT_ID);
@@ -123,6 +124,8 @@ export function createMockYokes(n = 1, opts = {}) {
     granted.add(m); return [m.hidDevice];
   };
   hid.getDevices = async () => mocks.filter((m) => granted.has(m)).map((m) => m.hidDevice);
+  /** pretend the site was allowed to use this mock before (as if picked on an earlier visit) */
+  hid.grant = (m) => granted.add(m);
   const gamepads = { getGamepads: () => mocks.map((m) => (m.gone ? null : m.asGamepad())) };
-  return { hid, gamepads, yokes: mocks };
+  return { hid, gamepads, yokes: mocks, granted: () => mocks.filter((m) => granted.has(m)) };
 }

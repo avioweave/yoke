@@ -106,7 +106,9 @@ So the library's defaults need no flipping: roll + = right, pitch + = pulled = n
   picture turns the face with the handles.
 - **How often the yoke sends reports.** OpenFlight's profile guesses 125 a second; the library counts identical
   reports without decoding them either way.
-- **Early USB ids** `04D8:E6D6` (OpenFlight only). The chooser filter includes them.
+- **Early USB ids** `04D8:E6D6` (OpenFlight only). Not offered in the chooser: `04D8` is a vendor id shared by many
+  unrelated devices, so including it could open the wrong one. Exported as `OLD_VENDOR_ID` / `OLD_PRODUCT_ID` for
+  reference.
 
 ## Can software make it harder to turn?
 
@@ -150,7 +152,8 @@ unit is printed model SB003011), USB vendor `0x294B`, product `0x1900`.
 3. Flip **BAT** up and down once. The button log should read `#15 pressed BAT switch up (on)`, then
    `#16 pressed BAT switch down (off)`.
 4. Hold the yoke still for a few seconds, then click **Copy report** and paste it into a message: it carries the
-   description, the last reports and the report count (how often the yoke sends).
+   description, the last reports and the report count (how often the yoke sends). Optionally click **Calibrate**
+   and follow the five steps (each moves on by itself); the log prints your yoke's raw stops and rest position.
 5. Look at whether the switch panel turns when you turn the yoke, and say so.
 6. Reload the page: the yoke should come back without a click. Click **Forget all**, reload, then click **Use as game
    controller** and turn the yoke. A "(game controller)" yoke should appear; check that turning moves the picture the
@@ -180,6 +183,19 @@ go), click switches to flip them, click a key position to turn the key (hold STA
 hold the hat, buttons and rockers. The pretend yoke is a mock HID device with the real yoke's description, so it goes
 through exactly the same code as a real one. Add `?mock=1` to the address to put pretend yokes behind the **Connect**
 button too (`&yokes=2` for two).
+
+**Calibrate** runs five short steps in place of the tools row: let go (rest), turn fully left, fully right, push
+fully in, pull fully out. There is no Next button: each step moves on by itself once the yoke is in that position and
+held still for about half a second (a small bar fills while you hold). **Back** redoes the previous step, **Skip**
+keeps that value as it is, **Cancel** stops without changing anything. If nothing moves for 10 seconds, a hint
+repeats what to do. The result is applied to the yoke and printed in the log.
+
+**Only the yoke is offered.** The chooser lists the yoke (`294B:1900`) and nothing else, so the page can't open some
+other controller and misread it. All AvioWeave demos share one web address (origin), so the browser's list of
+devices this site may use also holds devices allowed on the other demo pages (rudder pedals, throttle quadrant,
+panels); the library ignores them, opens only yokes, and **Forget all** forgets only yokes, so it never takes away
+another page's permission. If a different device were ever handed over, the page shows "This is <name>, not the
+yoke. Pick the yoke." and does not open or decode it.
 
 **Copy report** copies plain text: the browser and what it supports, the yoke's ids and full HID description, the
 current axes, hat, key, switches and held buttons, the calibration and feel settings, the report count, the last 20
@@ -240,14 +256,17 @@ Or read `yoke.state` whenever you draw a frame:
 
 ## API in short
 
-- `new Yokes(options)`: finds yokes. Options: `calibration` (`{ roll: {…}, pitch: {…} }`), `axes` (which raw axis is
+- `new Yokes(options)`: finds yokes (`294B:1900` only; see "Only the yoke is offered" above). Options: `calibration` (`{ roll: {…}, pitch: {…} }`), `axes` (which raw axis is
   which, default `{ roll: 'x', pitch: 'y' }`), `axisStep` (smallest change that sends an `axis` event, default 0.002),
   `hid`, `gamepads` (tests).
   - `connect()` → a `Yoke` (shows the chooser; call it from a click)
   - `reconnect()` reopens every yoke the site is already allowed to use (also happens by itself when an allowed yoke
     is plugged back in; an unplugged yoke closes and sends `disconnect`)
   - `useGamepad()` / `stopGamepad()`: the fallback without WebHID (Firefox, Safari, or no permission)
-  - `forget(yoke)` / `forgetAll()` disconnect and drop the browser's permission
+  - `forget(yoke)` / `forgetAll()` disconnect and drop the browser's permission (yokes only; other devices allowed on
+    the same origin are left alone)
+  - a device that is not the yoke makes `connect()` reject with a `WrongDeviceError` (`message` = the plain text
+    above, `device` = the device, which is left alone)
   - `yokes` lists the open yokes; events `connect`, `disconnect`, `error`; `Yokes.support()` → `{ hid, gamepad, secure }`
 - `Yoke`: one physical yoke.
   - `id` (`yoke 1` …), `number`, `source` (`'hid'` or `'gamepad'`), `missingButtons` (numbers this path can't see)
@@ -260,6 +279,9 @@ Or read `yoke.state` whenever you draw a frame:
     layout?), `close()`, `forget()`, `userData` (free space for your app)
 - `createMockYokes(n, opts)`: pretend yokes for tests (`roll`, `pitch`, `setRaw`, `hat`, `press`, `release`, `click`,
   `setSwitch`, `magneto`, `raw`, `asGamepad`, `unplug`, `plugIn`), with the real description (`yokeCollections()`).
+- `createCalibration()`: the auto-advancing calibration steps (`update(raw, timeMs)` every frame → `{ step, text,
+  holding, hint, done, result }`; `back()`, `skip()`, `cancel()`; options `holdMs` 500, `idleMs` 10000, `steady`,
+  `endZone`, `centerZone`). `result` is `{ roll, pitch }` ready for `setCalibration` (skipped steps are left out).
 - Pure helpers: `parseReport`, `buildReport`, `hatDirection` (report.js); `normalizeAxis`, `calibrationFrom`
   (axes.js); `magnetoPosition`, `magnetosOn`, `switchStates`, `gripStates` (controls.js); `applyExpo`,
   `smoothToward`, `loadingFactor` (feel.js); `describeDevice`, `checkLayout` (descriptor.js); `gamepadFrame`
@@ -271,8 +293,9 @@ Or read `yoke.state` whenever you draw a frame:
 
 Each axis is scaled separately on each side of its rest position, so a yoke that rests a little off center still
 reads 0 there and still reaches -1 and +1 at its stops. The defaults (0 … 511 … 1023) are what the tested yoke gives.
-Units differ, so the demo's **Calibrate** button records the raw numbers for 8 seconds while you move the yoke to
-every stop and then let go (`calibrationFrom(samples, rest)` does the same in code):
+Units differ, so the demo's **Calibrate** button walks through rest, left, right, push and pull, moving on by itself
+after each half-second hold (`createCalibration()`, above). In code you can also pass the numbers yourself, or use
+`calibrationFrom(samples, rest)` on raw numbers you collected:
 
 ```js
 yoke.setCalibration('roll', { min: 12, center: 509, max: 1019, deadzone: 0.03, expo: 0.3 });
@@ -330,7 +353,8 @@ then `sudo udevadm control --reload` and replug the yoke.
 - Roll or pitch goes the wrong way: tick **flip roll** / **flip pitch**, or pass `invert: true` in that axis's
   calibration.
 - The airplane twitches at rest: raise the **Dead zone**, or add **Smoothing**.
-- An axis never reaches 100%: click **Calibrate** and move to every stop.
+- An axis never reaches 100%: click **Calibrate** and follow the steps.
+- "This is …, not the yoke": the browser handed over a different device. Click **Pick the yoke** and choose the yoke.
 - Switches show "?" until moved: the yoke only reports positions it has sent; flip each switch once.
 - The key's L, BOTH or START do nothing: you are on the game controller path (Chrome shows 32 buttons); use
   **Connect yoke** (WebHID).
@@ -434,9 +458,12 @@ the maker did not publish a protocol manual that we could find.
 ```sh
 npm test                                   # = node --test test/*.test.mjs: report layout (all 35 button bits, hat
                                            # null state, axis edges), key, switches, calibration, feel, events,
-                                           # reconnect, Gamepad fallback, demo airplane, hangar copy
+                                           # reconnect, only-the-yoke filtering on a shared origin, wrong
+                                           # device, auto-advancing calibration, Gamepad
+                                           # fallback, demo airplane, hangar copy
 node test/browser-demo.mjs URL [shotsdir]  # demo page with Playwright: real mouse clicks and drags on the picture,
                                            # 3D state and real pixels (SwiftShader WebGL), feel options, Copy report,
+                                           # calibration steps, wrong-device message,
                                            # ?mock=1 Connect / unplug / plug in, Gamepad path, layout at 1440x760
                                            # and 1280x700, no-WebGL word list; screenshots into shotsdir
 ```

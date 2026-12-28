@@ -62,3 +62,8 @@ a { color: #79c0ff; }
   .chips { grid-template-columns: repeat(12, 1fr); }
   .log { max-height: 40vh; overflow-y: auto; }
 }
+.wrong { background: #3d1d1d; border: 1px solid #f85149; color: #ffdcd7; border-radius: 6px; padding: 4px 10px; margin: 0 16px 6px; font-size: 13px; }
+.cal { color: #c9d1d9; min-height: 29px; }
+.holdBar { display: inline-block; width: 70px; height: 8px; background: #21262d; border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.holdBar span { display: block; height: 100%; width: 0; background: #ffd166; }
+.warnText { color: #ffd166; }

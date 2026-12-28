@@ -220,6 +220,44 @@ await page.evaluate(() => demo.bus.yokes[0].plugIn());
 await page.waitForFunction(() => demo.active().id === 'yoke 1');
 check('plug back in: reopens without a click', true);
 
+// ---- 9b. a device that is not the yoke: refused with a plain message, not opened, not decoded, not forgotten
+await load('?mock=1&device=pedals');
+await page.click('#connect');
+await page.waitForTimeout(200);
+check('wrong device: plain message shown', (await page.isVisible('#wrongDevice')) && /This is Rudder pedals \(pretend\) \(294B:1902\), not the yoke\. Pick the yoke\./.test(await page.textContent('#wrongText')));
+check('wrong device: not opened, picture stays on the pretend yoke', await page.evaluate(() => !demo.bus.yokes[0].hidDevice.opened && demo.yokes.yokes.length === 0 && demo.active() === demo.pretend));
+await page.click('#forgetAll');
+await page.waitForTimeout(100);
+check('Forget all leaves the other device allowed', await page.evaluate(async () => (await demo.bus.hid.getDevices()).length === 1));
+
+// ---- 9c. calibration: each step moves on by itself after a 0.5 s hold; Back / Skip / Cancel; no Next button
+await load();
+await page.click('#calibrate');
+check('calibration bar replaces the tools row, no Next button', (await page.isVisible('#calBar')) && !(await page.isVisible('#toolsRow')) && !(await page.$('#calBar button:text("Next")')));
+const calStep = () => page.evaluate(() => demo.calibration?.state.step ?? 'closed');
+const holdRaw = async (x, y, ms = 800) => { await page.evaluate(([x, y]) => demo.pretendBus.yokes[0].setRaw(x, y), [x, y]); await page.waitForTimeout(ms); };
+await holdRaw(520, 500);
+check('calibration: rest held -> step 2 by itself', (await calStep()) === 'left', await calStep());
+await holdRaw(30, 500);
+check('calibration: left held -> right', (await calStep()) === 'right');
+await page.click('#calBack');
+check('calibration: Back', (await calStep()) === 'left');
+await holdRaw(25, 500);
+await holdRaw(1000, 500);
+check('calibration: right held -> push', (await calStep()) === 'push');
+await page.click('#calSkip');
+await holdRaw(520, 1010);
+check('calibration finished by itself and applied', (await calStep()) === 'closed' && await page.evaluate(() => { const c = demo.pretend.calibration; return c.roll.min === 25 && c.roll.max === 1000 && c.roll.center === 520 && c.pitch.max === 1010 && c.pitch.min === 0; }),
+  JSON.stringify(await page.evaluate(() => demo.pretend.calibration)));
+check('calibration result logged', /calibrated: roll 25\.\.520\.\.1000/.test(await logText()));
+await page.click('#calibrate');
+await page.evaluate(() => demo.pretendBus.yokes[0].setRaw(800, 511));
+await page.waitForTimeout(300);
+const hint = await page.evaluate(() => { const c = demo.calibration; return c.update({ x: 800, y: 511 }, performance.now() + 10500).hint; });
+check('calibration: 10 s without movement shows a hint', /Nothing has moved for 10 seconds/.test(hint), hint);
+await page.click('#calCancel');
+check('calibration: Cancel closes it, nothing changed', (await calStep()) === 'closed' && await page.evaluate(() => demo.pretend.calibration.roll.min === 25));
+
 // ---- 10. Gamepad API fallback
 await load('?mock=1');
 await page.evaluate(() => { const m = demo.bus.yokes[0]; m.setSwitch('NAV', true); m.hat('right'); });

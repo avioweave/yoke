@@ -9,12 +9,26 @@
 // When an allowed yoke is unplugged its Yoke closes; when it is plugged back in it opens again by itself.
 //
 // Events: 'connect' { yoke }, 'disconnect' { yoke }, 'error' { message }.
-import { VENDOR_ID, PRODUCT_ID, OLD_VENDOR_ID, OLD_PRODUCT_ID, BUTTON_COUNT } from './protocol.js';
+import { VENDOR_ID, PRODUCT_ID, BUTTON_COUNT } from './protocol.js';
 import { Yoke } from './yoke.js';
 import { isYokeGamepad, gamepadFrame, frameKey } from './gamepad.js';
 
-export const FILTERS = [{ vendorId: VENDOR_ID, productId: PRODUCT_ID }, { vendorId: OLD_VENDOR_ID, productId: OLD_PRODUCT_ID }];
-export const isYokeDevice = (d) => FILTERS.some((f) => d.vendorId === f.vendorId && d.productId === f.productId);
+// The chooser lists ONLY the yoke (294B:1900), so a page can't open some other controller (the maker's rudder
+// pedals or throttle quadrant, say) and misread it. If a wrong device is ever handed over anyway it is refused with
+// a plain message, never opened or decoded, and never forgotten either.
+// Every AvioWeave demo shares one web origin, so getDevices() also returns devices allowed on the OTHER demo pages
+// (pedals, quadrant, panels). They are filtered out before anything is opened, and forgetAll() forgets yokes only,
+// so this page never takes away another page's permission.
+export const FILTERS = [{ vendorId: VENDOR_ID, productId: PRODUCT_ID }];
+export const isYokeDevice = (d) => !!d && d.vendorId === VENDOR_ID && d.productId === PRODUCT_ID;
+const hex4 = (n) => (n >>> 0).toString(16).padStart(4, '0').toUpperCase();
+/** The plain message for a device that is not the yoke. */
+export const wrongDeviceMessage = (d) => `This is ${d?.productName || 'another device'} (${hex4(d?.vendorId)}:${hex4(d?.productId)}), not the yoke. Pick the yoke.`;
+
+/** Thrown by connect() when the browser hands over a device that is not the yoke; `device` lets you forget it. */
+export class WrongDeviceError extends Error {
+  constructor(device) { super(wrongDeviceMessage(device)); this.name = 'WrongDeviceError'; this.device = device; }
+}
 
 export class Yokes extends EventTarget {
   /**
@@ -54,6 +68,8 @@ export class Yokes extends EventTarget {
     if (!this.hid) throw new Error('This browser has no WebHID. Use Chrome or Edge on a computer, or useGamepad().');
     const devices = await this.hid.requestDevice({ filters: FILTERS });
     if (!devices.length) throw new DOMException('No yoke was picked.', 'NotFoundError');
+    const wrong = devices.find((d) => !isYokeDevice(d));
+    if (wrong) throw new WrongDeviceError(wrong);
     const fresh = devices.filter((d) => !this.yokes.some((y) => y.hidDevice === d));
     if (!fresh.length) throw new Error('That yoke is already connected.');
     const opened = [];
@@ -70,6 +86,7 @@ export class Yokes extends EventTarget {
   }
 
   async _open(device) {
+    if (!isYokeDevice(device)) throw new WrongDeviceError(device);
     const known = this.yokes.find((y) => y.hidDevice === device);
     if (known || this.opening.has(device)) return known;
     this.opening.add(device);
@@ -127,7 +144,7 @@ export class Yokes extends EventTarget {
   /** Disconnect one yoke and drop the browser's permission for it (the next connect() shows the chooser). */
   async forget(yoke) { await yoke.forget(); }
 
-  /** Disconnect every yoke and drop every yoke permission of this site. */
+  /** Disconnect every yoke and drop every YOKE permission of this site (other devices are left alone). */
   async forgetAll() {
     for (const y of [...this.yokes]) await y.forget();
     if (this.hid) for (const d of (await this.hid.getDevices()).filter(isYokeDevice)) await d.forget?.();

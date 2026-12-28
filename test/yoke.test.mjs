@@ -7,6 +7,7 @@ import {
   VERSION, Yokes, createMockYokes, yokeCollections, parseReport, buildReport, hatDirection, hatValue, normalizeAxis, normCalibration,
   calibrationFrom, magnetoPosition, magnetosOn, switchStates, gripStates, describeDevice, checkLayout, gamepadFrame, gamepadHat, isYokeGamepad,
   BUTTONS, BUTTON_BY_NUMBER, SWITCHES, MAGNETO_BUTTON, HAT_DIRECTIONS, REPORT_BYTES, applyExpo, smoothToward, loadingFactor,
+  FILTERS, WrongDeviceError, createCalibration, CAL_STEPS,
 } from '../src/index.js';
 
 const tick = (ms = 2) => new Promise((r) => setTimeout(r, ms));
@@ -310,4 +311,85 @@ test('read-only: nothing in src/ or demo/ sends to the device', () => {
   }
   const demo = readFileSync(new URL('../demo/main.js', import.meta.url), 'utf8');
   assert.doesNotMatch(demo, /sendReport|sendFeatureReport|receiveFeatureReport/);
+});
+
+test('wrong device: the chooser asks for 294B:1900 only; another device is refused, never decoded', async () => {
+  assert.deepEqual(FILTERS, [{ vendorId: 0x294b, productId: 0x1900 }]);
+  const bus = createMockYokes(1, { vendorId: 0x294b, productId: 0x1902, productName: 'Rudder pedals' });
+  const yokes = new Yokes({ hid: bus.hid, gamepads: null });
+  let err = null;
+  await yokes.connect().catch((e) => { err = e; });
+  assert.ok(err instanceof WrongDeviceError);
+  assert.equal(err.message, 'This is Rudder pedals (294B:1902), not the yoke. Pick the yoke.');
+  assert.equal(err.device, bus.yokes[0].hidDevice);
+  assert.equal(yokes.yokes.length, 0);
+  assert.equal(bus.yokes[0].hidDevice.opened, false, 'not even opened');
+  // a remembered non-yoke device (allowed on an earlier visit) is ignored by reconnect() and plug-in events
+  assert.deepEqual(await yokes.reconnect(), []);
+  bus.yokes[0].plugIn();
+  await tick(5);
+  assert.equal(yokes.yokes.length, 0);
+});
+
+test('calibration: auto-advances after each position is held 0.5 s; Back, Skip, Cancel; 10 s hint', () => {
+  assert.deepEqual(CAL_STEPS.map((s) => s.id), ['center', 'left', 'right', 'push', 'pull']);
+  const cal = createCalibration();
+  let t = 0, s;
+  const hold = (x, y, ms) => { for (let end = t + ms; t <= end; t += 50) s = cal.update({ x, y }, t); return s; };
+  s = hold(515, 505, 300);
+  assert.equal(s.step, 'center', 'not held long enough yet');
+  assert.ok(s.holding > 0.5 && s.holding < 1);
+  s = hold(515, 505, 300);
+  assert.equal(s.step, 'left', 'held 0.5 s: advanced by itself');
+  assert.deepEqual(s.recorded.center, { x: 515, y: 505 });
+  s = hold(400, 511, 2000);
+  assert.equal(s.step, 'left', 'not at the end: waits');
+  s = hold(60, 511, 200); s = hold(20, 511, 200);       // still moving toward the stop: the hold restarts
+  assert.equal(s.step, 'left');
+  s = hold(18, 511, 600);
+  assert.equal(s.step, 'right');
+  assert.equal(s.recorded.left, 18);
+  s = cal.back();
+  assert.equal(s.step, 'left', 'Back');
+  assert.equal(s.recorded.left, undefined);
+  s = hold(12, 511, 600);
+  assert.equal(s.recorded.left, 12);
+  s = hold(1015, 511, 600);
+  assert.equal(s.step, 'push');
+  // nothing moves for 10 s: a hint, and still no advance
+  s = hold(511, 511, 10100);
+  assert.equal(s.step, 'push');
+  assert.match(s.hint, /Nothing has moved for 10 seconds\. PUSH the yoke all the way in and hold it there, or press Skip\./);
+  s = hold(511, 3, 600);
+  assert.equal(s.hint, '', 'movement clears the hint');
+  s = cal.skip();
+  assert.equal(s.done, true, 'Skip on the last step finishes');
+  assert.deepEqual(s.result, { roll: { min: 12, max: 1015, center: 515 }, pitch: { min: 3, center: 505 } });
+  const c2 = createCalibration();
+  c2.update({ x: 511, y: 511 }, 0);
+  assert.equal(c2.cancel().cancelled, true);
+  assert.equal(c2.update({ x: 511, y: 511 }, 2000).step, 'center', 'cancelled: nothing advances');
+  assert.equal(c2.state.result, null);
+});
+
+test('shared origin: granted pedals, quadrant and yoke -> only the yoke opens; Forget leaves the others', async () => {
+  const bus = createMockYokes(3, { each: [
+    { productId: 0x1902, productName: 'Rudder pedals' },
+    { productId: 0x1901, productName: 'Throttle quadrant' },
+    {},
+  ] });
+  for (const m of bus.yokes) bus.hid.grant(m);       // allowed earlier, on other AvioWeave demo pages too
+  const yokes = new Yokes({ hid: bus.hid, gamepads: null });
+  const opened = await yokes.reconnect();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].hidDevice, bus.yokes[2].hidDevice);
+  assert.equal(bus.yokes[0].hidDevice.opened, false, 'pedals never opened');
+  assert.equal(bus.yokes[1].hidDevice.opened, false, 'quadrant never opened');
+  await yokes.forgetAll();
+  assert.deepEqual(bus.granted().map((m) => m.hidDevice.productName), ['Rudder pedals', 'Throttle quadrant']);
+  // forgetting a single yoke also leaves the others
+  bus.hid.grant(bus.yokes[2]);
+  const [y] = await yokes.reconnect();
+  await yokes.forget(y);
+  assert.deepEqual(bus.granted().map((m) => m.hidDevice.productName), ['Rudder pedals', 'Throttle quadrant']);
 });

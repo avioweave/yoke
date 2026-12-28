@@ -3,7 +3,8 @@
 // and rockers, the row of master, avionics and light switches, and the ignition key. WebHID, with a Gamepad API
 // fallback. Read-only: the yoke has nothing a computer can set. No dependencies, no build step.
 export const VERSION = '0.1.0';
-export { Yokes, FILTERS, isYokeDevice } from './yokes.js';
+export { Yokes, FILTERS, isYokeDevice, WrongDeviceError, wrongDeviceMessage } from './yokes.js';
+export { createCalibration, CAL_STEPS, CAL_DEFAULTS } from './calibration.js';
 export { Yoke } from './yoke.js';
 export { createMockYokes, yokeCollections } from './mock.js';
 export { parseReport, buildReport, readBits, writeBits, hatDirection, hatValue } from './report.js';
