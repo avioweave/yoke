@@ -7,7 +7,7 @@
 // The pretend yoke is a mock HID device (src/mock.js) with the real yoke's description, so everything you click
 // goes through the same report parsing as a real yoke.
 import { Yokes, createMockYokes, createCalibration, BUTTONS, BUTTON_BY_NUMBER, SWITCHES, VERSION } from '../src/index.js';
-import { createAirplane, fromYoke, step, partItems, hasPower, avionicsOn, starterTurning } from './airplane.js';
+import { createAirplane, fromYoke, step, partItems, hasPower, avionicsText, starterTurning } from './airplane.js';
 import { drawPicture, hitTest, PICTURE_W, PICTURE_H } from './picture.js';
 import { createView3d } from './scene3d.js';
 
@@ -251,7 +251,7 @@ function drawAll() {
     ? `bytes: ${last ? last.hex : '(no report yet)'}  ·  ${y.stats.reports} reports, ${y.stats.changed} different`
     : `game controller: x ${s.raw.x} y ${s.raw.y} hat ${s.hat}  ·  ${y.stats.reports} changes`;
   chipEls.forEach((el, i) => { el.classList.toggle('on', !!s.buttons[i]); el.classList.toggle('missing', y.missingButtons.includes(i + 1)); });
-  $('status').textContent = `Engine ${plane.running ? `running, ${Math.round(plane.rpm)} rpm` : starterTurning(plane) ? 'cranking' : 'stopped'} · battery ${hasPower(plane) ? 'on' : 'off'} · avionics ${avionicsOn(plane) ? 'on' : 'off'}`;
+  $('status').textContent = `Engine ${plane.running ? `running, ${Math.round(plane.rpm)} rpm` : starterTurning(plane) ? 'cranking' : 'stopped'} · battery ${hasPower(plane) ? 'on' : 'off'} · ${avionicsText(plane)}`;
 }
 let lastT = performance.now(), partsAt = 0;
 function tick(dt) {

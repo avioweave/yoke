@@ -1,9 +1,10 @@
 // scene3d.js - the demo's 3D view: the retractable-gear trainer Needle (from the AvioWeave Hangar package, vendored
 // in demo/vendor/avioweave-hangar/ by `npm run sync-hangar`) standing in a dim hangar, seen from behind the left wing
 // and a little above, flown by the yoke through the pretend airplane (airplane.js): ailerons and elevator from the
-// yoke, outside lights from the switches, the propeller from the ignition key, panel and avionics glow from the
-// master and avionics switches. Realistic only: the hangar's 'sim' mode, real flash rates. No text is drawn over
-// the view; the word list beside it names every part. Adapted from the AvioWeave Throttle Quadrant demo.
+// yoke, outside lights from the switches (the nav lights also tint the floor under the wingtips and tail), the
+// propeller from the ignition key, panel and avionics glow from the master and avionics switches. Realistic only:
+// the hangar's 'sim' mode, real flash rates. No text is drawn over the view; the word list beside it names every
+// part. Adapted from the AvioWeave Throttle Quadrant demo.
 // Returns null when the browser has no WebGL (main.js then shows the word list only).
 import * as THREE from 'three';
 import { buildRetractablePlane, LIVERY_PRESETS } from './vendor/avioweave-hangar/src/index.js';
@@ -74,12 +75,28 @@ export function createView3d(figure) {
     plane.lamps[m.userData.name].lens.getWorldPosition(m.position);
     m.position.set(m.position.x, floor.position.y + 0.005, m.position.z - m.userData.ahead);
   };
+  // nav lights: their colored light on the floor, so you can tell they are on even where the wingtip lens itself is
+  // small. Red just outboard of the left wingtip light, green of the right one, a faint white behind the tail light.
+  // Placed each frame from the lamps' real positions in the model (navLeft, navRight at the wingtips, tail on the
+  // rudder's trailing edge); [side, back] = meters outboard and aft of the lamp.
+  const navPools = [
+    ['navLeft', 0xff2a1f, 1.3, [-0.35, 0], 0.4], ['navRight', 0x22ff55, 1.3, [0.35, 0], 0.4], ['tail', 0xffffff, 1.0, [0, 0.55], 0.18],
+  ].map(([lamp, color, size, offset, opacity]) => {
+    const m = pool(lamp, color, size, size, 0, opacity);
+    m.name = lamp + '-pool'; m.userData.offset = offset;
+    return m;
+  });
+  const placeNav = (m) => {
+    plane.lamps[m.userData.name].lens.getWorldPosition(m.position);
+    m.position.set(m.position.x + m.userData.offset[0], floor.position.y + 0.005, m.position.z + m.userData.offset[1]);
+  };
 
   // camera: behind the left wing and above, so the ailerons and the elevator are in sight; 'front' looks into the
   // cabin (panel and avionics glow)
   const VIEWS = {
-    rear: { target: new THREE.Vector3(-0.4, 0.9, 0.4), dir: new THREE.Vector3(-0.62, 0.5, 0.62).normalize() },
-    front: { target: new THREE.Vector3(-0.85, 0.8, -0.75), dir: new THREE.Vector3(-0.5, 0.30, -0.81).normalize() },
+    // k = distance factor; the rear view stands back a little so the near (left) wingtip and its red light stay in view
+    rear: { target: new THREE.Vector3(-0.4, 0.9, 0.4), dir: new THREE.Vector3(-0.62, 0.5, 0.62).normalize(), k: 1.06 },
+    front: { target: new THREE.Vector3(-0.85, 0.8, -0.75), dir: new THREE.Vector3(-0.5, 0.30, -0.81).normalize(), k: 0.92 },
   };
   let view = VIEWS.rear;
   function resize() {
@@ -88,7 +105,7 @@ export function createView3d(figure) {
     camera.aspect = w / h;
     // distance so a ~10.6 m wide, ~5 m tall airplane fits both ways
     const vfov = (camera.fov * Math.PI) / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    const d = Math.max(3.4 / Math.tan(vfov / 2), 5.4 / Math.tan(hfov / 2)) * 0.92;
+    const d = Math.max(3.4 / Math.tan(vfov / 2), 5.4 / Math.tan(hfov / 2)) * view.k;
     camera.position.copy(view.target).addScaledVector(view.dir, d);
     camera.lookAt(view.target);
     camera.updateProjectionMatrix();
@@ -106,6 +123,7 @@ export function createView3d(figure) {
       landingSpot.intensity = S.lights.landing ? 80 : 0;
       taxiSpot.intensity = taxi ? 16 : 0;
       taxiPool.visible = taxi; landingPool.visible = !!S.lights.landing;
+      for (const m of navPools) { placeNav(m); m.visible = !!S.lights.nav; }   // the hangar is always dim: night strength
     }
     renderer.render(scene, camera);
     const v = plane.view;
@@ -114,7 +132,7 @@ export function createView3d(figure) {
   function loop() { render(); raf = requestAnimationFrame(loop); }
 
   const api = {
-    plane, scene, camera, renderer, canvas,
+    plane, scene, camera, renderer, canvas, pools: { taxi: taxiPool, landing: landingPool, navLeft: navPools[0], navRight: navPools[1], tail: navPools[2] },
     state: { frames: 0, view: 'rear' },
     sync(a) { airplane = a; },
     /** Draw one frame now (tests); dt = seconds to advance the propeller and the control surfaces. */

@@ -46,6 +46,14 @@ async function click(kind, name, holdMs = 40) {
 const state = () => page.evaluate(() => { const s = demo.active().state; return { ...s, buttons: s.buttons.map((b, i) => (b ? i + 1 : 0)).filter(Boolean) }; });
 const tick = (n = 1, dt = 0.1) => page.evaluate(([n, dt]) => { for (let i = 0; i < n; i++) demo.tick(dt); return { ...demo.plane }; }, [n, dt]);
 const render = (n = 1, dt = 0.1) => page.evaluate(([n, dt]) => { let s; for (let i = 0; i < n; i++) { demo.tick(dt); s = demo.view3d.render(dt); } return JSON.parse(JSON.stringify(s)); }, [n, dt]);
+// screenshots with the yoke held fully left, centered and fully right (the panel stays put, the handles turn)
+async function rollShots(label) {
+  for (const [raw, name] of [[0, 'left'], [511, 'center'], [1023, 'right']]) {
+    await page.evaluate((raw) => { demo.pretendBus.yokes[0].setRaw(raw, 511); demo.tick(0.05); demo.view3d?.render(0.05); }, raw);
+    await page.screenshot({ path: `${out}/yoke-${label}-roll-${name}.png` });
+  }
+  await page.evaluate(() => { demo.pretendBus.yokes[0].setRaw(511, 511); demo.tick(0.05); });
+}
 const logText = () => page.evaluate(() => demo.log.join('\n'));
 
 async function layout(w, h, label) {
@@ -174,8 +182,8 @@ check('hat logged', /hat left/.test(lt) && /hat center/.test(lt));
 
 // ---- 6. picture pixels: a lit switch label and the lit key position are drawn in the highlight color
 const px = await page.evaluate(async () => {
-  const { GEOMETRY, toCanvas } = await import('./demo/picture.js');
-  const s = GEOMETRY.switches.NAV, [x, y] = toCanvas([s.x, s.y + 6], {});
+  const { PANEL, panelToCanvas } = await import('./demo/picture.js');
+  const s = PANEL.switches.NAV, [x, y] = panelToCanvas([s.x, s.y + 6]);
   const d = document.getElementById('picture').getContext('2d').getImageData(Math.round(x - 20), Math.round(y - 40), 40, 40).data;
   let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 170 && d[i + 2] < 140) lit++;
   return lit;
@@ -191,6 +199,62 @@ const pix3d = await page.evaluate(() => {
 });
 check('3D view draws the airplane (real pixels, many colors)', pix3d.colors > 40 && pix3d.bright > 50, JSON.stringify(pix3d));
 
+// ---- 6b. the panel (honeycomb face, switches, key) is fixed on the base; only the yoke turns
+const fixedPanel = await page.evaluate(async () => {
+  const { PANEL, YOKE, onYokeBody, panelToCanvas, toYoke } = await import('./demo/picture.js');
+  const c = document.getElementById('picture'), g = c.getContext('2d');
+  const shot = (raw) => { demo.pretendBus.yokes[0].setRaw(raw, 511); demo.tick(0.02); return g.getImageData(0, 0, c.width, c.height).data; };
+  shot(511); shot(511);   // the first read-back moves the canvas off the GPU, which changes its edge smoothing a little
+  const a = shot(0), roll0 = demo.active().state.roll, b = shot(1023), roll1 = demo.active().state.roll;
+  demo.pretendBus.yokes[0].setRaw(511, 511); demo.tick(0.02);
+  // panel pixels the turning yoke can't reach at either stop (6 px margin for its edges)
+  const near = (px, py, roll) => { for (const [dx, dy] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) { const [x, y] = toYoke([px + dx, py + dy], { roll, pitch: 0 }); if (onYokeBody(x, y)) return true; } return false; };
+  const f = PANEL.face, [x0, y0] = panelToCanvas([f.x, f.y]), [x1, y1] = panelToCanvas([f.x + f.w, f.y + f.h]);
+  let panelPx = 0, panelDiff = 0; const where = {};
+  for (let y = Math.ceil(y0); y < y1; y++) for (let x = Math.ceil(x0); x < x1; x++) {
+    if (near(x, y, -1) || near(x, y, 1)) continue;
+    const i = (y * c.width + x) * 4; panelPx++;
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) { panelDiff++; const k = `${x >> 5 << 5},${y >> 5 << 5}`; where[k] = (where[k] || 0) + 1; }
+  }
+  // the left handle's place at rest: it moves away when the yoke turns
+  const h = YOKE.handles[0], [hx0, hy0] = panelToCanvas([h.x, h.y]), [hx1, hy1] = panelToCanvas([h.x + h.w, h.y + h.h]);
+  let handlePx = 0, handleDiff = 0;
+  for (let y = Math.ceil(hy0); y < hy1; y++) for (let x = Math.ceil(hx0); x < hx1; x++) {
+    const i = (y * c.width + x) * 4; handlePx++;
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) handleDiff++;
+  }
+  return { panelPx, panelDiff, handlePx, handleDiff, where: Object.entries(where).sort((p, q) => q[1] - p[1]).slice(0, 6), rolls: [roll0, roll1] };
+});
+check('picture: panel pixels identical at roll -1 and +1 (the panel is on the base)', fixedPanel.panelPx > 60000 && fixedPanel.panelDiff === 0, JSON.stringify(fixedPanel));
+check('picture: the handle region changes between roll -1 and +1', fixedPanel.handleDiff > fixedPanel.handlePx * 0.15, JSON.stringify(fixedPanel));
+
+// ---- 6c. nav lights: red and green light on the floor near the wingtips (flashing lights off so they don't add noise)
+const navGlow = await page.evaluate(() => {
+  const v = demo.view3d, m = demo.pretendBus.yokes[0];
+  m.setSwitch('STROBE', false); m.setSwitch('BCN', false);
+  const sample = () => {
+    demo.tick(0.05); v.render(0.05);
+    const gl = v.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, out = {};
+    for (const k of ['navLeft', 'navRight', 'tail']) {
+      const p = v.pools[k].position.clone().project(v.camera), cx = Math.round((p.x + 1) / 2 * W), cy = Math.round((p.y + 1) / 2 * H), r = Math.max(3, Math.round(W / 120));
+      const d = new Uint8Array((2 * r) * (2 * r) * 4); gl.readPixels(cx - r, cy - r, 2 * r, 2 * r, gl.RGBA, gl.UNSIGNED_BYTE, d);
+      const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+      out[k] = { avg: s.map((x) => Math.round(x / (d.length / 4))), onScreen: cx > r && cy > r && cx < W - r && cy < H - r, visible: v.pools[k].visible };
+    }
+    return out;
+  };
+  m.setSwitch('NAV', false); const off = sample();
+  m.setSwitch('NAV', true); const on = sample();
+  return { off, on };
+});
+await page.screenshot({ path: `${out}/yoke-1440x760-nav-night.png` });
+await page.evaluate(() => { const m = demo.pretendBus.yokes[0]; m.setSwitch('STROBE', true); m.setSwitch('BCN', true); demo.tick(0.05); });
+await rollShots('1440x760');
+const gain = (k, ch) => navGlow.on[k].avg[ch] - navGlow.off[k].avg[ch];
+check('NAV on: floor near the left wingtip turns red', navGlow.on.navLeft.visible && !navGlow.off.navLeft.visible && navGlow.on.navLeft.onScreen && gain('navLeft', 0) > 12 && gain('navLeft', 0) > 2 * gain('navLeft', 1), JSON.stringify(navGlow.off.navLeft) + ' -> ' + JSON.stringify(navGlow.on.navLeft));
+check('NAV on: floor near the right wingtip turns green', navGlow.on.navRight.onScreen && gain('navRight', 1) > 12 && gain('navRight', 1) > 2 * gain('navRight', 0), JSON.stringify(navGlow.off.navRight) + ' -> ' + JSON.stringify(navGlow.on.navRight));
+check('NAV on: faint white glow behind the tail', navGlow.on.tail.visible && gain('tail', 0) > 2 && gain('tail', 0) < 90, JSON.stringify(navGlow.off.tail) + ' -> ' + JSON.stringify(navGlow.on.tail));
+
 // ---- 7. Copy report
 await page.click('#copyReport');
 await page.waitForTimeout(200);
@@ -203,6 +267,7 @@ check('Copy report has no serial number line', !/serial/i.test(rep));
 // ---- 8. 1280x700
 await layout(1280, 700, '1280x700');
 await page.screenshot({ path: `${out}/yoke-1280x700.png` });
+await rollShots('1280x700');
 
 // ---- 9. ?mock=1: a pretend yoke behind Connect = the real-device path
 await page.setViewportSize({ width: 1440, height: 760 });

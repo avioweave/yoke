@@ -52,11 +52,14 @@ this layout (not to scale):
     two black **rockers** below (each rocks up or down) and a **trigger** on the back.
   - **Right handle:** a **red button** and a **white button** on top, and below them four **black buttons**: two
     side-to-side rockers, one above the other.
-- **The face** between the handles has the switches on the left, in two rows: on top the red **MASTER** pair
-  (**ALT** and **BAT**) and the white **AVIONICS** pair (**BUS1** and **BUS2**); below, five black light switches
-  (**BCN**, **LAND**, **TAXI**, **NAV**, **STROBE**). The **shaft** comes out of the middle, and the **ignition key**
-  sits on the right with its positions printed around it: OFF, R, L, BOTH, START.
-- **The base** behind holds the shaft, which slides in and out (pitch) and turns (roll).
+- **A crossbar** joins the handles above the panel, and a **center stem** runs down to the shaft.
+- **The panel** sits on the base behind the yoke, with a red hexagon-pattern backlight. It has the switches on the left,
+  in two rows: on top the red **MASTER** pair (**ALT** and **BAT**) and the white **AVIONICS** pair (**BUS1** and
+  **BUS2**); below, five black light switches (**BCN**, **LAND**, **TAXI**, **NAV**, **STROBE**). The **shaft** comes
+  out of the middle, and the **ignition key** sits on the right with its positions printed around it: OFF, R, L,
+  BOTH, START.
+- **The base** holds the panel and the shaft. The shaft slides in and out (pitch) and turns (roll); the panel and
+  the key stay still, and only the handles turn.
 
 ### A tour of the controls, for people who have never flown
 
@@ -70,7 +73,7 @@ this layout (not to scale):
 | White buttons, rockers, black buttons | free for anything: trim, flaps, views | buttons 2, 3, 5-12 |
 | MASTER BAT | connects the battery to everything electric | switch `BAT` on / off |
 | MASTER ALT | lets the engine-driven alternator charge the battery | switch `ALT` |
-| AVIONICS BUS1 / BUS2 | power for the radios and navigation displays | switches `BUS1`, `BUS2` |
+| AVIONICS BUS1 / BUS2 | power for the radios and navigation displays (in the demo airplane: bus 1 = the upper radios, bus 2 = the lower radios and the autopilot) | switches `BUS1`, `BUS2` |
 | BCN | beacon: the flashing red light on the tail ("engine running, keep clear") | switch `BCN` |
 | LAND | landing light: a bright beam far ahead for takeoff and landing | switch `LAND` |
 | TAXI | taxi light: a wide beam just ahead, for driving on the ground | switch `TAXI` |
@@ -92,6 +95,7 @@ the raw report:
 | Grip buttons 1-12 | trigger 1, left white 2, right white 3, red 4; left black rocker down 5 / up 6; right black rocker down 7 / up 8; black buttons top-left 9, top-right 10, bottom-left 11, bottom-right 12 |
 | Switches 13-30 | each switch is two buttons, held while up (on) and while down (off): ALT 13 / 14, BAT 15 / 16, BUS1 17 / 18, BUS2 19 / 20, BCN 21 / 22, LAND 23 / 24, TAXI 25 / 26, NAV 27 / 28, STROBE 29 / 30 |
 | Ignition key 31-35 | OFF 31, R 32, L 33, BOTH 34, START 35 |
+| Switch panel | The switch panel and key are on the base and do not turn; only the handles turn. |
 
 So the library's defaults need no flipping: roll + = right, pitch + = pulled = nose up, center 511.
 
@@ -104,8 +108,6 @@ So the library's defaults need no flipping: roll + = right, pitch + = pulled = n
 - **Whether the yoke sends a report as soon as it is opened**, so the picture shows the real switch and key positions
   before anything is touched. The pretend yoke does; if the real one doesn't, the picture shows "?" until each switch
   is moved once.
-- **Whether the switch panel turns with the yoke.** One retailer describes the key as on "the yoke face", so the
-  picture turns the face with the handles.
 - **How often the yoke sends reports.** OpenFlight's profile guesses 125 a second; the library counts identical
   reports without decoding them either way.
 - **Early USB ids** `04D8:E6D6` (OpenFlight only). Not offered in the chooser: `04D8` is a vendor id shared by many
@@ -156,12 +158,11 @@ unit is printed model SB003011), USB vendor `0x294B`, product `0x1900`.
 4. Hold the yoke still for a few seconds, then click **Copy report** and paste it into a message: it carries the
    description, the last reports and the report count (how often the yoke sends). Optionally click **Calibrate**
    and follow the five steps (each moves on by itself); the log prints your yoke's raw stops and rest position.
-5. Look at whether the switch panel turns when you turn the yoke, and say so.
-6. Reload the page: the yoke should come back without a click. Click **Forget all**, reload, then click **Use as game
+5. Reload the page: the yoke should come back without a click. Click **Forget all**, reload, then click **Use as game
    controller** and turn the yoke. A "(game controller)" yoke should appear; check that turning moves the picture the
    right way, that the hat works, and whether chips 33, 34 and 35 are crossed out (the key's L, BOTH and START).
    Click **Copy report** again (it lists the game controller's id and how many axes and buttons the browser shows).
-7. On Windows or Linux, repeat steps 2-6.
+6. On Windows or Linux, repeat steps 2-5.
 
 ## Try the demo
 
@@ -172,8 +173,10 @@ python3 -m http.server 8000     # then open http://localhost:8000/
 ```
 
 The page fits one screen on a wide display (no page scrolling at 1440x760 or 1280x700). On the left is the **picture
-of the yoke**: it turns with roll (at most 18 degrees in the picture, so everything stays readable; the box above it
-shows the exact roll and pitch), and every button, rocker, hat direction, switch label and key position lights up
+of the yoke**. As on the real yoke, the panel with its red hexagon pattern, the switches and the key sits still on the
+base behind; the yoke in front (both handles, the crossbar above the panel and the center stem) turns with roll (at
+most 18 degrees in the picture, so everything stays readable; the box above it shows the exact roll and pitch) and
+moves a little as you push or pull. Every button, rocker, hat direction, switch label and key position lights up
 while it is held. Under the picture: the **raw bytes** of the last report, **35 numbered chips** (lit while that
 button is held; crossed out when the current path can't see it), the **Copy report** button, flip boxes and
 **Calibrate**, and the **Feel** row (curve, dead zone, smoothing, control loading with its airspeed). On the right is
@@ -210,9 +213,12 @@ front, into the cabin). It is realistic by default: the hangar's "sim" mode, rea
 strobes, and no text over the view. The yoke flies it through a tiny pretend airplane (`demo/airplane.js`):
 
 - turning moves the ailerons, pushing / pulling moves the elevator (through the Feel settings);
-- **BAT** turns on the panel lights, **BUS1** or **BUS2** (with BAT) make the radio displays glow;
+- **BAT** turns on the panel lights; with BAT on, **BUS1** powers the upper radios and **BUS2** the lower radios and
+  the autopilot, and their displays glow (the status line under the 3D view says which bus is on; for now the 3D
+  cabin lights both stacks for either bus);
 - the light switches (with BAT) turn on the beacon, landing, taxi, nav and strobe lights; the landing and taxi lights
-  light the hangar floor;
+  light the hangar floor, and the nav lights cast a soft red glow under the left wingtip, green under the right and a
+  faint white one behind the tail, so you can tell they are on;
 - the key: **START** with BAT on cranks the propeller slowly, the engine catches after about a second and idles at
   1000 rpm (the propeller blurs into a disc); **R** or **L** runs on one magneto, 50 rpm slower; **OFF** stops it.
   The yoke has no throttle, so the engine only idles. A running engine keeps running with BAT off, like a real one.
@@ -462,9 +468,11 @@ npm test                                   # = node --test test/*.test.mjs: repo
                                            # null state, axis edges), key, switches, calibration, feel, events,
                                            # reconnect, only-the-yoke filtering on a shared origin, wrong
                                            # device, auto-advancing calibration, Gamepad
-                                           # fallback, demo airplane, hangar copy
+                                           # fallback, demo airplane (avionics by bus), demo picture (panel
+                                           # fixed, only the yoke turns), hangar copy
 node test/browser-demo.mjs URL [shotsdir]  # demo page with Playwright: real mouse clicks and drags on the picture,
-                                           # 3D state and real pixels (SwiftShader WebGL), feel options, Copy report,
+                                           # 3D state and real pixels (SwiftShader WebGL; nav light glow on the
+                                           # floor), fixed panel pixels, feel options, Copy report,
                                            # calibration steps, wrong-device message,
                                            # ?mock=1 Connect / unplug / plug in, Gamepad path, layout at 1440x760
                                            # and 1280x700, no-WebGL word list; screenshots into shotsdir

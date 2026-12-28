@@ -1,6 +1,6 @@
 {
   "name": "@lewismoten/avioweave-yoke",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator peripherals.",
   "type": "module",
   "main": "src/index.js",

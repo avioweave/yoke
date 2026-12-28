@@ -4,7 +4,8 @@
 //     elevator (the hinged panel on the tail). The airplane sits in a hangar, so nothing actually flies.
 //   - MASTER BAT connects the battery: the panel lights come on and everything electric can work. MASTER ALT lets
 //     the running engine's alternator charge the battery.
-//   - AVIONICS BUS1 / BUS2 power the radios and navigation displays (they need the battery too).
+//   - AVIONICS BUS1 / BUS2 power the radios and navigation displays (they need the battery too): bus 1 the upper
+//     radios, bus 2 the lower radios and the autopilot.
 //   - The five light switches need the battery. The beacon and strobes flash at their real rates.
 //   - The ignition key: START (with the battery on) turns the starter motor; the engine catches after about a
 //     second and keeps running when the key springs back to BOTH. R or L runs it on one magneto, a little slower
@@ -37,7 +38,15 @@ export function createAirplane() {
 }
 
 export const hasPower = (a) => !!a.switches.BAT && a.battery > 0;
-export const avionicsOn = (a) => hasPower(a) && (!!a.switches.BUS1 || !!a.switches.BUS2);
+/** Which avionics bus has power: bus 1 = the upper radios, bus 2 = the lower radios and the autopilot. */
+export const busesOf = (a) => ({ bus1: hasPower(a) && !!a.switches.BUS1, bus2: hasPower(a) && !!a.switches.BUS2 });
+export const avionicsOn = (a) => { const b = busesOf(a); return b.bus1 || b.bus2; };
+/** Plain words for the status row: what has power, by bus. */
+export function avionicsText(a) {
+  const b = busesOf(a);
+  if (!b.bus1 && !b.bus2) return 'avionics off';
+  return `avionics ${[b.bus1 && 'bus 1 (upper radios)', b.bus2 && 'bus 2 (lower radios, autopilot)'].filter(Boolean).join(' + ')}`;
+}
 export const charging = (a) => hasPower(a) && !!a.switches.ALT && a.running;
 export const starterTurning = (a) => a.magneto === 'START' && hasPower(a) && !a.running;
 
@@ -83,6 +92,9 @@ export function sceneState(a) {
     lights: lightsOf(a),
     blink: true,                       // beacon and strobes flash at their real rates
     avionics: avionicsOn(a),
+    // per bus, for hangar models that light each stack on its own (older ones read only `avionics`)
+    avionicsBus1: busesOf(a).bus1,
+    avionicsBus2: busesOf(a).bus2,
     gear: { nose: 1, left: 1, right: 1 },
   };
 }
@@ -101,7 +113,7 @@ export function partItems(a) {
     ['Magnetos', a.magneto, 'Two separate spark systems (left and right). R and L test each one alone; the engine runs a little slower.'],
     ['Battery', `${onOff(hasPower(a))}, ${Math.round(a.battery)}%`, 'MASTER BAT. Panel lights, avionics, outside lights and the starter need it.'],
     ['Alternator', charging(a) ? 'charging' : 'not charging', 'MASTER ALT, with the engine running.'],
-    ['Avionics', avionicsOn(a) ? `on (${[a.switches.BUS1 && 'bus 1', a.switches.BUS2 && 'bus 2'].filter(Boolean).join(', ')})` : 'off', 'AVIONICS BUS1 / BUS2 with BAT on: the radio displays glow in the cabin.'],
+    ['Avionics', avionicsOn(a) ? `on (${[a.switches.BUS1 && 'bus 1', a.switches.BUS2 && 'bus 2'].filter(Boolean).join(', ')})` : 'off', 'AVIONICS with BAT on: BUS1 powers the upper radios, BUS2 the lower radios and the autopilot; their displays glow in the cabin.'],
     ['Panel lights', onOff(L.panel), 'Come on with the battery.'],
     ['Beacon', onOff(L.beacon), 'BCN: red flashing light on top of the tail fin.'],
     ['Landing light', onOff(L.landing), 'LAND: narrow bright beam far ahead.'],
