@@ -84,8 +84,8 @@ this layout (not to scale):
 
 ## Seen on a real yoke
 
-Model SB003011 (printed on the unit), macOS + Chrome. Every item below was checked by moving the control and watching
-the raw report:
+Model SB003011 (printed on the unit), macOS + Chrome. The report items below were checked by moving the control and
+watching the raw report; the shape items by the owner comparing the demo picture with the yoke itself:
 
 | Part | Seen on a real yoke |
 | --- | --- |
@@ -96,7 +96,9 @@ the raw report:
 | Grip buttons 1-12 | trigger 1, left white 2, right white 3, red 4; left black rocker down 5 / up 6; right black rocker down 7 / up 8; black buttons top-left 9, top-right 10, bottom-left 11, bottom-right 12 |
 | Switches 13-30 | each switch is two buttons, held while up (on) and while down (off): ALT 13 / 14, BAT 15 / 16, BUS1 17 / 18, BUS2 19 / 20, BCN 21 / 22, LAND 23 / 24, TAXI 25 / 26, NAV 27 / 28, STROBE 29 / 30 |
 | Ignition key 31-35 | OFF 31, R 32, L 33, BOTH 34, START 35 |
-| Switch panel | The switch panel and key are on the base and do not turn; only the handles turn. |
+| Switch panel | The switch panel and key are on the base and do not turn; only the handles turn. The panel sits behind the yoke, and the yoke in front covers part of it when turned. |
+| Center bar | The bar joining the two handles dips low between them, below the handles' bottom ends, through the hub on the shaft: a wide U opening upward. It does not pass above the panel. |
+| Turn | The yoke turns 90 degrees each way (180 in all): at a full turn the handles point straight up and down. The picture shows this true angle. |
 
 So the library's defaults need no flipping: roll + = right, pitch + = pulled = nose up, center 511.
 
