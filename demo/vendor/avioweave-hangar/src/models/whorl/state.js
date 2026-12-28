@@ -15,7 +15,7 @@
 //     cabinBright: scales the cabin lights (e.g. 2 in daylight), default 1
 //     instant:  true = jump straight to the asked positions
 //   }
-import { clamp, approach } from '../needle/state.js';
+import { clamp, approach, avionicsBuses } from '../needle/state.js';
 export { flashOn, FLASH, flashesPerMinute, MODES, normMode, DEMO_SWING } from '../needle/state.js';
 
 const num = (x, fallback) => (typeof x === 'boolean' ? +x : Number.isFinite(x) ? x : fallback);
@@ -53,7 +53,7 @@ export function normWhorlState(s = {}) {
   return {
     rotor: unit(rotor),
     lights: Object.fromEntries(LIGHT_NAMES.map((k) => [k, !!L[k]])),
-    blink: !!s.blink, avionics: !!s.avionics,
+    blink: !!s.blink, ...avionicsBuses(s),
     searchlight: { pan: signed(sl.pan ?? DEFAULT_SEARCHLIGHT.pan), tilt: unit(sl.tilt, DEFAULT_SEARCHLIGHT.tilt) },
     doors: pair(s.doors), pilotDoors: pair(s.pilotDoors),
     controls: { aileron: signed(c.aileron), elevator: signed(c.elevator), rudder: signed(c.rudder) },

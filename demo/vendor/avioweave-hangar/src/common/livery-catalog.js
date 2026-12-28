@@ -247,5 +247,7 @@ export function normSelection(msg) {
   if (['none', 'auto', 'panel'].includes(m.backing)) out.backing = m.backing;
   if (m.textColor === 'auto' || (typeof m.textColor === 'string' && HEX.test(m.textColor))) out.textColor = m.textColor === 'auto' ? 'auto' : '#' + m.textColor.replace('#', '').toUpperCase();
   if (m.body === 'clean' || m.body === 'original') out.body = m.body;
+  // hangar 0.6.3 (optional): paint finish per slot
+  if (m.finish && typeof m.finish === 'object') { const f = {}; for (const k of ['primary', 'accent', 'base']) if (['gloss', 'satin', 'matte', 'metallic'].includes(m.finish[k])) f[k] = m.finish[k]; if (Object.keys(f).length) out.finish = f; }
   return out;
 }

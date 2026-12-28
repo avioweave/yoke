@@ -116,7 +116,7 @@ export function buildWhorl({ registration, pattern, second, wingPattern, colors,
     const lit = { navLeft: Lt.nav, navRight: Lt.nav, tail: Lt.nav, beacon, beaconBelly: beacon, strobeLeft: strobe, strobeRight: strobe, landing: Lt.landing, searchlight: Lt.searchlight, panel: Lt.panel };
     const tilt = discTilt(motion, visualMode), sl = searchlightAngles(motion), cone = coning(n.rotor);
     const p = { mainAngle, tailAngle, mainBlur: rotorBlur(n.rotor), tailBlur: rotorBlur(n.rotor, 0.12, 0.4), coneDeg: cone, tilt, bladePitchDeg: bladeCyclic(motion), searchlight: sl, lit, mode: visualMode,
-      doorLeft: motion.doorLeft, doorRight: motion.doorRight, pilotLeft: motion.pilotLeft, pilotRight: motion.pilotRight, avionics: n.avionics, cabinBright: n.cabinBright, time };
+      doorLeft: motion.doorLeft, doorRight: motion.doorRight, pilotLeft: motion.pilotLeft, pilotRight: motion.pilotRight, avionics: n.avionics, avionicsLit: (n.avionicsBus1 ? 0.5 : 0) + (n.avionicsBus2 ? 0.5 : 0), cabinBright: n.cabinBright, time };
     for (const k of built) L[k].pose(p);
     const realTilt = discTilt(motion, 'sim');
     Object.assign(view, {

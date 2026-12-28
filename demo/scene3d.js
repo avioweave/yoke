@@ -91,12 +91,15 @@ export function createView3d(figure) {
     m.position.set(m.position.x + m.userData.offset[0], floor.position.y + 0.005, m.position.z + m.userData.offset[1]);
   };
 
-  // camera: behind the left wing and above, so the ailerons and the elevator are in sight; 'front' looks into the
-  // cabin (panel and avionics glow)
+  // camera: behind the left wing and above, so the ailerons and the elevator are in sight; 'front' shows the whole
+  // airplane from ahead (cabin glow through the canopy); 'cabin' looks down at the instrument panel and radios
   const VIEWS = {
     // k = distance factor; the rear view stands back a little so the near (left) wingtip and its red light stay in view
     rear: { target: new THREE.Vector3(-0.4, 0.9, 0.4), dir: new THREE.Vector3(-0.62, 0.5, 0.62).normalize(), k: 1.06 },
     front: { target: new THREE.Vector3(-0.85, 0.8, -0.75), dir: new THREE.Vector3(-0.5, 0.30, -0.81).normalize(), k: 0.92 },
+    // close up, from above and behind the seats, looking down through the canopy at the instrument panel: the radio
+    // stack's upper boxes (bus 1) and lower boxes (bus 2) light separately
+    cabin: { target: new THREE.Vector3(0.04, 1.42, -1.9), dir: new THREE.Vector3(0.1, 0.4, 0.91).normalize(), distance: 1.55 },
   };
   let view = VIEWS.rear;
   function resize() {
@@ -105,7 +108,7 @@ export function createView3d(figure) {
     camera.aspect = w / h;
     // distance so a ~10.6 m wide, ~5 m tall airplane fits both ways
     const vfov = (camera.fov * Math.PI) / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    const d = Math.max(3.4 / Math.tan(vfov / 2), 5.4 / Math.tan(hfov / 2)) * view.k;
+    const d = view.distance ?? Math.max(3.4 / Math.tan(vfov / 2), 5.4 / Math.tan(hfov / 2)) * view.k;
     camera.position.copy(view.target).addScaledVector(view.dir, d);
     camera.lookAt(view.target);
     camera.updateProjectionMatrix();
@@ -137,7 +140,7 @@ export function createView3d(figure) {
     sync(a) { airplane = a; },
     /** Draw one frame now (tests); dt = seconds to advance the propeller and the control surfaces. */
     render(dt) { if (dt != null) last = performance.now() - dt * 1000; render(); return api.state; },
-    /** 'rear' (ailerons and elevator in sight) or 'front' (into the cabin) */
+    /** 'rear' (ailerons and elevator in sight), 'front' (the whole airplane from ahead) or 'cabin' (the radios) */
     setView(v) { view = VIEWS[v] || VIEWS.rear; api.state.view = VIEWS[v] ? v : 'rear'; resize(); },
     start() { if (!raf) loop(); },
     stop() { cancelAnimationFrame(raf); raf = 0; },

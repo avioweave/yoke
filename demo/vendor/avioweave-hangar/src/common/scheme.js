@@ -2,6 +2,7 @@
 // colors (and optionally the tail number) of any hangar model. Pure: no three.js, no page.
 //
 //   avioweave-scheme v1 whorl pattern=belly-band second=plain base=#2E3135 primary=#B9BEC4 accent=#C9A227 reg=N123AW
+//   (0.6.3, optional: primary-finish=metallic accent-finish=metallic; gloss is the default and is not written)
 //
 // The same scheme as JSON uses the AvioWeave Liveries site's field names (its gallery selection record:
 // type, colors { base, primary, accent }, registration), so the two sites read each other's records:
@@ -42,6 +43,9 @@ export function schemeOf(model, { registration = true } = {}) {
   const l = model.livery || {};
   const s = { version: SCHEME_VERSION, model: model.model, pattern: l.pattern, second: l.second ?? l.wingPattern ?? null, colors: { ...l.colors } };
   if (registration && l.registration && model.paint?.registration !== false) s.registration = l.registration;
+  // paint finish per slot (0.6.3, optional): only the slots that aren't gloss
+  const fin = Object.fromEntries(ROLES.filter((r) => l.finish?.[r] && l.finish[r] !== 'gloss').map((r) => [r, l.finish[r]]));
+  if (Object.keys(fin).length) s.finish = fin;
   return s;
 }
 
@@ -53,6 +57,7 @@ export function schemeToString(s) {
   if (s.second) parts.push('second=' + s.second);
   for (const r of ROLES) parts.push(`${r}=${colorHex(s.colors[r])}`);
   if (s.registration) parts.push('reg=' + s.registration);
+  for (const r of ROLES) if (s.finish?.[r] && s.finish[r] !== 'gloss') parts.push(`${r}-finish=${s.finish[r]}`);   // optional (v1 readers skip it)
   return parts.join(' ');
 }
 /** The scheme as JSON (the liveries site's field names). */
@@ -61,10 +66,12 @@ export function schemeToJson(s, type) {
   if (type) o.type = type;
   Object.assign(o, { pattern: s.pattern, second: s.second, colors: Object.fromEntries(ROLES.map((r) => [r, colorHex(s.colors[r])])) });
   if (s.registration) o.registration = s.registration;
+  if (s.finish && Object.keys(s.finish).length) o.finish = { ...s.finish };
   return JSON.stringify(o);
 }
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
+const FINISHES = ['gloss', 'satin', 'matte', 'metallic'];
 /**
  * Read a scheme from text: the one-line form or JSON (ours, or the liveries gallery's selection record with
  * colors). Returns { version, model, type, pattern, second, colors: { base, primary, accent }, registration }; throws
@@ -82,6 +89,7 @@ export function parseScheme(text) {
     const c = o.colors || {};
     s = { version: o.version ?? 1, model: o.model ?? null, type: o.type ?? null, pattern: o.pattern ?? null, second: o.second ?? o.wingPattern ?? null, colors: {}, registration: o.registration ?? null };
     for (const r of ROLES) { const v = parseColorText(c[r]); if (v == null) throw new SchemeError(`${r} color "${c[r] ?? ''}" isn't a color`); s.colors[r] = v; }
+    if (o.finish && typeof o.finish === 'object') for (const r of ROLES) if (FINISHES.includes(o.finish[r])) (s.finish ||= {})[r] = o.finish[r];
   } else {
     const words = t.split(/\s+/);
     if (words[0] !== SCHEME_FORMAT) throw new SchemeError(`it should start with "${SCHEME_FORMAT}"`);
@@ -97,6 +105,7 @@ export function parseScheme(text) {
       else if (k === 'pattern' || k === 'second' || k === 'type') { if (!NAME.test(val)) throw new SchemeError(`bad ${k} "${val}"`); s[k] = val; }
       else if (k === 'reg' || k === 'registration') s.registration = val.toUpperCase();
       else if (k === 'model') s.model = val;
+      else if (/^(base|primary|accent)-finish$/.test(k)) { if (FINISHES.includes(val)) (s.finish ||= {})[k.split('-')[0]] = val; }
       // unknown keys are skipped: a newer v1 writer may add optional fields
     }
     for (const r of ROLES) if (s.colors[r] == null) throw new SchemeError(`missing ${r}=`);
@@ -110,7 +119,7 @@ export function parseScheme(text) {
  */
 export function applyScheme(model, s) {
   const P = model.paint || {}, cur = model.livery || {}, applied = ['colors'], skipped = [];
-  const next = { ...cur, colors: { ...s.colors } };
+  const next = { ...cur, colors: { ...s.colors }, finish: { ...(s.finish || {}) } };
   if (s.pattern) {
     if ((P.patterns || []).includes(s.pattern)) { next.pattern = s.pattern; applied.push('pattern'); }
     else skipped.push(`${model.name || model.model} has no "${s.pattern}" pattern (kept ${cur.pattern})`);

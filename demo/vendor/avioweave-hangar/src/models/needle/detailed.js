@@ -18,6 +18,7 @@ import { haloDriver } from './halo.js';
 import { bootRings } from './boots.js';
 import { addLiveryShader } from '../../common/livery-design.js';
 import { NOSE_END } from './livery-uv.js';
+import { detailMaps, detailUniforms, sharedDetail, addDetailShader, ensureDetailUv, slotTexture, surfaceDetailSwitch } from './surface-detail.js';
 import { mergeStill, mergeGeometries } from './lod.js';
 import { LIMITS } from './state.js';
 import { luminance } from './livery.js';
@@ -59,7 +60,7 @@ function noseWellGeometry() {
   return out;
 }
 
-export function buildDetailed(D, { trimTabColor = null, liveryU = null } = {}) {
+export function buildDetailed(D, { trimTabColor = null, liveryU = null, detailShared = sharedDetail() } = {}) {
   const group = new THREE.Group();
   group.name = 'needle-' + D.name;
   const anchors = {};
@@ -557,6 +558,7 @@ export function buildDetailed(D, { trimTabColor = null, liveryU = null } = {}) {
       const y = v0 != null ? q.top - (q.top - q.bot) * lerp(v1, v0, v) : yc(z) + (v - 0.5) * h;
       return new THREE.Vector3(side * (sideX(z, y) + 0.004), y, z);
     }, P(16), P(4));
+    g.setAttribute('detailUv', new THREE.Float32BufferAttribute(paintUV(g), 2));   // the seams pass through the letters
     const uv = g.attributes.uv;   // u along the length; the right side reverses it so the text reads left to right
     if (side > 0) for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
     return g;
@@ -575,14 +577,32 @@ export function buildDetailed(D, { trimTabColor = null, liveryU = null } = {}) {
   M.skin.userData.livery = 'skin'; M.surface.userData.livery = 'surface'; M.skinPart.userData.livery = 'skin'; M.surfPart.userData.livery = 'surface';
   if (liveryU) for (const m of [M.skin, M.surface, M.skinPart, M.surfPart]) addLiveryShader(m, liveryU);
 
+  // the surface-detail layer (surface-detail.js): full maps at high, a fainter cavity at medium; the finish per slot
+  // everywhere. Fixed-color parts use a 1 x 1 slot picture of their color slot.
+  const full = !!D.cabin, sets = detailMaps(), dOpt = { cavity: full ? 1 : 0.45, maps: full, normals: full, shared: detailShared };
+  const DU = { fuselage: detailUniforms(sets.fuselage, dOpt), surface: detailUniforms(sets.surface, dOpt) };
+  const flatU = (slot) => { const u = detailUniforms(null, { shared: detailShared }); u.detailSlots.value = slotTexture(slot); return u; };
+  for (const m of [M.skin, M.skinPart]) addDetailShader(m, DU.fuselage, { livery: !!liveryU });
+  for (const m of [M.surface, M.surfPart]) addDetailShader(m, DU.surface, { livery: !!liveryU });
+  for (const m of marks) addDetailShader(m.material, DU.fuselage);
+  const slotU = { base: flatU('base'), primary: flatU('primary'), fin: flatU('base'), fairing: flatU('base') };
+  addDetailShader(M.base, slotU.base); addDetailShader(M.baseDS, slotU.base); addDetailShader(M.primary, slotU.primary);
+  addDetailShader(M.fin, slotU.fin); addDetailShader(M.fairing, slotU.fairing);
+  group.traverse((m) => { if (m.isMesh && m.material?.userData?.detailShader) ensureDetailUv(m.geometry); });
+  // bare metal and rubber get real values when detail is on; every standard material gets the environment map
+  const surfaceDetail = surfaceDetailSwitch(group, { metal: [M.metal, M.rim, pitotMat], rubber: [M.tire, M.boot, M.propBoot], spinner: M.spinner,
+    coat: [M.skin, M.skinPart, M.surface, M.surfPart, M.base, M.baseDS, M.primary, M.fin, M.fairing] });   // every level: the coat's reflection is a color the LOD rule keeps
+
   if (D.merge) { mergeStill(group); mergeStill(jacks); }
 
-  function setLivery(livery, { paint, marks: marksTex, surface, pc }) {
+  function setLivery(livery, { paint, marks: marksTex, surface, pc, slots }) {
     M.skin.map = paint; M.skin.needsUpdate = true;
     M.surface.map = surface; M.surface.needsUpdate = true;
     M.skinPart.map = paint; M.skinPart.needsUpdate = true;
     M.surfPart.map = surface; M.surfPart.needsUpdate = true;
     M.fairing.color.setHex(pc.fairing ?? livery.colors.base);
+    slotU.fairing.detailSlots.value = slotTexture(pc.fairingSlot || 'base'); slotU.fin.detailSlots.value = slotTexture(pc.finSlot || 'base');
+    if (slots) { DU.fuselage.detailSlots.value = slots.paint; DU.surface.detailSlots.value = slots.surface; }
     tintBladeTips(bladeGeo, pc.propTip);
     M.base.color.setHex(livery.colors.base); M.baseDS.color.setHex(livery.colors.base);
     M.primary.color.setHex(pc.wingtips);
@@ -595,6 +615,7 @@ export function buildDetailed(D, { trimTabColor = null, liveryU = null } = {}) {
       M.spinner.emissive.setHex(pc.spinner); M.spinner.emissiveIntensity = luminance(pc.spinner) > 0.8 ? 0.22 : 0;
     }
     for (const m of marks) { m.material.map = marksTex; m.material.needsUpdate = true; }
+    surfaceDetail.spinnerMetal(pc.spinner == null);   // last: it reads the spinner's values and syncs the clear-coat twins
   }
 
   /** Put everything where the shared animation says (see needle.js for the fields of p). */
@@ -650,5 +671,5 @@ export function buildDetailed(D, { trimTabColor = null, liveryU = null } = {}) {
     inflate(p.boots);
   }
 
-  return { group, anchors, lamps: LAMP, view, groundY, jacks, pose, setLivery, placeMarks, materials: M, parts: { flaps, ailerons, elevators, rudder, tab, hood, boots, pitotGlow, shimmer } };
+  return { group, anchors, lamps: LAMP, view, groundY, jacks, pose, setLivery, placeMarks, surfaceDetail, materials: M, parts: { flaps, ailerons, elevators, rudder, tab, hood, boots, pitotGlow, shimmer } };
 }

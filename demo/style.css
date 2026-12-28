@@ -28,6 +28,11 @@ canvas.pic { display: block; height: var(--pic-h); width: calc(var(--pic-h) * 90
 .view3d .nogl { color: #ffd166; font-size: 13px; margin: 0; }
 .view3d.flat .viewport { display: none; }
 .status { color: #c9d1d9; }
+/* avionics bus lamps: dark when off, red-orange when on, brighter when both buses are on */
+.buses { display: inline-flex; gap: 6px; }
+.bus { font-size: 12px; padding: 1px 7px; border-radius: 9px; border: 1px solid #30363d; background: #161b22; color: #6e7681; }
+.bus.on { background: #5a1f14; border-color: #b4472e; color: #ffb199; }
+.buses.both .bus.on { background: #a8321c; border-color: #ff7a52; color: #fff; font-weight: 700; box-shadow: 0 0 6px #ff5a2e88; }
 .card { margin: 0; padding: 6px 10px; border: 1px solid #30363d; border-radius: 10px; background: #0f141a; }
 .card h3 { margin: 0 0 4px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 h1 small, h3 small, .dockTitle small { color: #8b949e; font-weight: 400; font-size: 13px; }

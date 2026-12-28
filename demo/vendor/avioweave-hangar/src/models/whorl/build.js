@@ -599,8 +599,9 @@ export function buildWhorlLevel(D) {
     }
     // inside: avionics light the screens (and, faintly, the panel and the pilots' faces); the dome light (key 6) is
     // its own light and works with the avionics on or off
-    if (panelMat) { panelMat.emissive.setHex(p.avionics ? 0x3a7a9a : 0x000000); panelMat.emissiveIntensity = Math.min(2, p.cabinBright); }
-    if (panelLight) panelLight.intensity = p.avionics ? 0.5 * p.cabinBright : 0;
+    const busLit = p.avionicsLit ?? (p.avionics ? 1 : 0);   // one bus: half, both: full (0.6.4)
+    if (panelMat) { panelMat.emissive.setHex(busLit ? 0x3a7a9a : 0x000000); panelMat.emissiveIntensity = Math.min(2, p.cabinBright) * busLit; }
+    if (panelLight) panelLight.intensity = 0.5 * busLit * p.cabinBright;
     if (domeLight) domeLight.intensity = p.lit.panel ? 1.6 * p.cabinBright : 0;
   }
 

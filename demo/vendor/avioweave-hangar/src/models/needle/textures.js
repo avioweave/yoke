@@ -103,11 +103,12 @@ export function panelFaceTexture() {
   return [tex(c), tex(glow)];
 }
 /** The radio stack: dark boxes with red-lit displays; [color, glow] textures (the glow is the displays only). */
-export function radioTexture() {
-  const c = canvas(128, 160), g = c.getContext('2d'), glow = canvas(128, 160), e = glow.getContext('2d');
-  g.fillStyle = '#16181c'; g.fillRect(0, 0, 128, 160); e.fillStyle = '#000'; e.fillRect(0, 0, 128, 160);
-  for (let i = 0; i < 4; i++) {
-    const y = 8 + i * 38;
+export function radioTexture(units = [0, 1, 2, 3]) {
+  // (units: which of the four boxes, top to bottom; a stack of two is 128 x 80, per avionics bus)
+  const H = 4 + units.length * 38, c = canvas(128, H), g = c.getContext('2d'), glow = canvas(128, H), e = glow.getContext('2d');
+  g.fillStyle = '#16181c'; g.fillRect(0, 0, 128, H); e.fillStyle = '#000'; e.fillRect(0, 0, 128, H);
+  for (let j = 0; j < units.length; j++) {
+    const y = 4 + j * 38;
     g.fillStyle = '#23262b'; g.fillRect(6, y, 116, 32);
     g.fillStyle = '#3a0d0b'; g.fillRect(14, y + 8, 64, 16);
     e.fillStyle = '#ff3a26'; e.fillRect(14, y + 8, 64, 16);

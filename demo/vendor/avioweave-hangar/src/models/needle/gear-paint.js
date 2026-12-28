@@ -90,6 +90,12 @@ export function noseFrontSlot(design, atlas) {
   }
   return ['base', 'primary', 'accent'].reduce((a, b) => (count[b] > count[a] ? b : a));
 }
+/** The color slot the fairings wear ('base' for a fixed color): their paint finish follows it. */
+export function fairingSlot(livery, paint = {}) {
+  const mode = normSlot(livery.fairing, FAIRING_MODES);
+  if (typeof mode === 'number') return 'base';
+  return mode !== 'auto' ? mode : (dominantGearSlot({ colors: livery.colors, ...paint }) || 'base');
+}
 /** The fairing color for a livery (see the rule above). */
 export function fairingColor(livery, paint = {}) {
   const mode = normSlot(livery.fairing, FAIRING_MODES), c = livery.colors;

@@ -7,7 +7,9 @@
 //     rpm:      propeller turns a minute (0 = stopped; above ~300 the blades blur into a disc)
 //     lights:   { nav, beacon, strobe, taxi, landing, panel }   true / false
 //     blink:    true = the beacon and strobes flash at real rates (FLASH below); false (default) = steady glow
-//     avionics: true = the radios' red displays glow in the cabin
+//     avionics: true = both avionics buses on (the radios' red displays glow in the cabin)
+//     avionicsBus1 / avionicsBus2: each bus on its own (bus 1 = the upper radio stack: COM/NAV 1, transponder; bus 2 =
+//       the lower: COM/NAV 2, audio panel, autopilot); unset ones follow `avionics`
 //     pitotHeat: true / false (a real heated pitot tube shows nothing; only demo mode draws a glow)
 //     deIce:    true = the rubber boots on the wing and tail leading edges inflate and deflate in a cycle
 //     propHeat: true = the propeller's electric heater boots are on (demo mode: the blades' boots glow blue, and a
@@ -60,7 +62,7 @@ export function normState(s = {}) {
     rpm: Math.max(0, num(s.rpm, 0)),
     lights: Object.fromEntries(LIGHT_NAMES.map((k) => [k, !!L[k]])),
     blink: !!s.blink,
-    avionics: !!s.avionics, pitotHeat: !!s.pitotHeat, deIce: !!s.deIce, propHeat: !!s.propHeat,
+    ...avionicsBuses(s), pitotHeat: !!s.pitotHeat, deIce: !!s.deIce, propHeat: !!s.propHeat,
     cowlOpen: unit(s.cowlOpen),
     cabinBright: Math.max(0, num(s.cabinBright, 1)),
     controls: { aileron: signed(c.aileron), elevator: signed(c.elevator), rudder: signed(c.rudder) },
@@ -144,4 +146,10 @@ export function bootInflation(t) {
   if (p < rise + hold) return 1;
   if (p < rise + hold + fall) return 1 - ease((p - rise - hold) / fall);
   return 0;
+}
+
+/** The two avionics buses from a state: avionicsBus1 / avionicsBus2 win; unset ones follow `avionics`. */
+export function avionicsBuses(s = {}) {
+  const b1 = s.avionicsBus1 ?? !!s.avionics, b2 = s.avionicsBus2 ?? !!s.avionics;
+  return { avionics: !!(b1 || b2), avionicsBus1: !!b1, avionicsBus2: !!b2 };
 }

@@ -52,7 +52,7 @@ export const DEFAULT_LIVERY = { registration: DEFAULT_REGISTRATION, pattern: 'av
 export const LIVERY_PRESETS = [
   { name: 'AvioWeave', pattern: 'avioweave', wingPattern: 'avioweave', colors: LIVERY_PALETTES[0] },
   { name: 'classic red and navy', pattern: 'stripes', wingPattern: 'classic', colors: LIVERY_PALETTES[2] },
-  { name: 'Charcoal & Gold', pattern: 'stripes', wingPattern: 'tip-bands', colors: LIVERY_PALETTES[15] },
+  { name: 'Charcoal & Gold', pattern: 'stripes', wingPattern: 'tip-bands', colors: LIVERY_PALETTES[15], finish: { primary: 'metallic', accent: 'metallic' } },   // metallic silver and gold
 ];
 export const PAINT_W = 1024, PAINT_H = 256;
 export const SURFACE_W = 1024, SURFACE_H = 512;
@@ -120,10 +120,18 @@ export function normSlot(v, modes, fallback = 'auto') {
 }
 
 export const BACKING_MODES = ['default', 'auto', 'none', 'panel'];
-export function normLivery({ registration, pattern, wingPattern, colors, fairing, spinner, backing, textColor } = {}) {
+// paint finish per color slot (surface-detail.js turns it into roughness and metalness): default gloss
+export const FINISH_NAMES = ['gloss', 'satin', 'matte', 'metallic'];
+/** { base, primary, accent } -> each a finish name (default gloss); unknown values become gloss. */
+export function normFinish(f) {
+  const o = f && typeof f === 'object' ? f : {};
+  const one = (v) => (FINISH_NAMES.includes(String(v ?? '').toLowerCase()) ? String(v).toLowerCase() : 'gloss');
+  return { base: one(o.base), primary: one(o.primary), accent: one(o.accent) };
+}
+export function normLivery({ registration, pattern, wingPattern, colors, fairing, spinner, backing, textColor, finish } = {}) {
   const d = DEFAULT_LIVERY.colors, c = colors || {};
   return {
-    fairing: normSlot(fairing, FAIRING_MODES), spinner: normSlot(spinner, SPINNER_MODES),
+    fairing: normSlot(fairing, FAIRING_MODES), spinner: normSlot(spinner, SPINNER_MODES), finish: normFinish(finish),
     // tail number (registration-look.js): backing 'default' = the design's own (auto without a design); text color
     backing: BACKING_MODES.includes(backing) ? backing : 'default', textColor: textColor == null || textColor === 'auto' ? 'auto' : (parseColor(textColor, null) == null ? 'auto' : '#' + parseColor(textColor).toString(16).padStart(6, '0').toUpperCase()),
     registration: normRegistration(registration),

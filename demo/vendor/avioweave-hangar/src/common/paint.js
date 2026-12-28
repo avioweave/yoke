@@ -21,7 +21,7 @@
 // Side patterns: a model whose body is painted from the side (u = 0 at the nose .. 1 at the tail, v = 0 at the keel ..
 // 1 at the top of the local cross-section, Needle's paint layout) can use any SIDE_PATTERNS: Needle's six plus extras.
 import {
-  LIVERY_PALETTES, LIVERY_PATTERNS, parseColor, hexCss, luminance, marksColor, patternBands, normRegistration, DEFAULT_REGISTRATION,
+  LIVERY_PALETTES, LIVERY_PATTERNS, parseColor, hexCss, luminance, marksColor, patternBands, normRegistration, DEFAULT_REGISTRATION, normFinish,
 } from '../models/needle/livery.js';
 
 export { parseColor, hexCss, luminance, marksColor, normRegistration, DEFAULT_REGISTRATION };
@@ -75,6 +75,7 @@ export function normModelLivery(decl, l = {}) {
     pattern: decl.patterns.includes(l.pattern) ? l.pattern : (d.pattern ?? decl.patterns[0]),
     second: sec.includes(want2) ? want2 : (d.second ?? sec[0] ?? null),
     colors: normColors(l.colors, normColors(d.colors)),
+    finish: normFinish(l.finish ?? d.finish),
   };
 }
 
@@ -144,5 +145,5 @@ export function presetLivery(decl, name, current = {}) {
   const p = findPreset(decl, name);
   if (!p) throw new RangeError(`no scheme named "${name}" (have: ${(decl?.presets || []).map((x) => x.name).join(', ')})`);
   const second = p.second ?? p.wingPattern;
-  return { ...current, pattern: p.pattern, second, wingPattern: second, colors: { base: p.colors.base, primary: p.colors.primary, accent: p.colors.accent } };
+  return { ...current, pattern: p.pattern, second, wingPattern: second, colors: { base: p.colors.base, primary: p.colors.primary, accent: p.colors.accent }, finish: { ...(p.finish || {}) } };
 }

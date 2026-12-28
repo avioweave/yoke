@@ -20,12 +20,13 @@ import { haloDriver } from './halo.js';
 import { bootRings } from './boots.js';
 import { addLiveryShader } from '../../common/livery-design.js';
 import { NOSE_END } from './livery-uv.js';
+import { detailUniforms, sharedDetail, addDetailShader, ensureDetailUv, surfaceDetailSwitch } from './surface-detail.js';
 
 const DEG = Math.PI / 180;
 const FIXED = { boot: 0x26292d, glass: 0x56616c, metal: 0xc9ced5, tire: 0x3c4046, dark: 0x2a2e33, lensClear: 0xdfe6ec, navRed: 0xc0241c, navGreen: 0x1f9a40, beaconRed: 0xb01a1a };
 const UV_WING = surfaceUV('wing'), UV_TAIL = surfaceUV('tail'), UV_FIN = surfaceUV('fin');
 
-export function buildLow({ trimTabColor = null, liveryU = null } = {}) {
+export function buildLow({ trimTabColor = null, liveryU = null, detailShared = sharedDetail() } = {}) {
   const group = new THREE.Group(); group.name = 'needle-low';
   const anchors = {}, LAMP = {};
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 });
@@ -34,6 +35,9 @@ export function buildLow({ trimTabColor = null, liveryU = null } = {}) {
   const tabMat = trimTabColor == null ? surf : new THREE.MeshStandardMaterial({ color: trimTabColor, roughness: 0.5 });
   skin.userData.livery = 'skin'; surf.userData.livery = 'surface';   // mask liveries (livery-uv.js)
   if (liveryU) { addLiveryShader(skin, liveryU); addLiveryShader(surf, liveryU); }
+  // surface detail at this distance: the paint finish per slot only (no seams), the same as the other levels
+  const DU = { skin: detailUniforms(null, { shared: detailShared }), surf: detailUniforms(null, { shared: detailShared }) };
+  addDetailShader(skin, DU.skin, { livery: !!liveryU }); addDetailShader(surf, DU.surf, { livery: !!liveryU });
   const colored = [];   // { geometry, keys } for recoloring when the livery changes
   // give a geometry a color key ('spinner' or one of FIXED) and drop its uv
   const key = (g, k) => { g.deleteAttribute('uv'); g.userData.keys = new Array(g.attributes.position.count).fill(k); return g; };
@@ -175,7 +179,10 @@ export function buildLow({ trimTabColor = null, liveryU = null } = {}) {
   lamp('taxi', 'taxi', leAt(1), 0xffe8bc, 0.8);
   { const m = new THREE.Mesh(combine(fixtures), mat); m.name = 'light-fixtures'; group.add(m); fixtures.forEach((g) => g.dispose()); }
 
-  function setLivery(livery, { paint, surface, pc }) {
+  group.traverse((m) => { if (m.isMesh && m.material?.userData?.detailShader) ensureDetailUv(m.geometry); });
+  const surfaceDetail = surfaceDetailSwitch(group, { rubber: [bootMat, propBoot], baked: [mat], coat: [skin, surf, mat] });
+  function setLivery(livery, { paint, surface, pc, slots }) {
+    if (slots) { DU.skin.detailSlots.value = slots.paint; DU.surf.detailSlots.value = slots.surface; }
     skin.map = paint; skin.needsUpdate = true;
     surf.map = surface; surf.needsUpdate = true;
     tintBladeTips(bladesGeo, pc.propTip);
@@ -186,6 +193,7 @@ export function buildLow({ trimTabColor = null, liveryU = null } = {}) {
       keys.forEach((k, i) => { const col = lin[k] || lin.dark; c.setXYZ(i, col.r, col.g, col.b); });
       c.needsUpdate = true;
     }
+    surfaceDetail.refresh();   // the clear-coat twins take the new paint
   }
 
   function pose(p) {
@@ -212,5 +220,5 @@ export function buildLow({ trimTabColor = null, liveryU = null } = {}) {
     for (const [name, on] of Object.entries(p.lit)) if (LAMP[name]) { LAMP[name].glow.visible = !!on; halos.set(name, on); }
   }
 
-  return { group, anchors, lamps: LAMP, view, groundY, jacks: null, pose, setLivery, placeMarks: () => {}, materials: { propBoot, boot: bootMat }, parts: { ...parts, rudder, tab, hood } };
+  return { group, anchors, lamps: LAMP, view, groundY, jacks: null, pose, setLivery, placeMarks: () => {}, surfaceDetail, materials: { propBoot, boot: bootMat }, parts: { ...parts, rudder, tab, hood } };
 }

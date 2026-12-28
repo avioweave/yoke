@@ -201,7 +201,7 @@ check('3D view draws the airplane (real pixels, many colors)', pix3d.colors > 40
 
 // ---- 6b. the panel (honeycomb face, switches, key) is fixed on the base; only the yoke turns
 const fixedPanel = await page.evaluate(async () => {
-  const { PANEL, YOKE, onYokeBody, panelToCanvas, toYoke } = await import('./demo/picture.js');
+  const { PANEL, YOKE, onYokeBody, panelToCanvas, yokeToCanvas, toYoke } = await import('./demo/picture.js');
   const c = document.getElementById('picture'), g = c.getContext('2d');
   const shot = (raw) => { demo.pretendBus.yokes[0].setRaw(raw, 511); demo.tick(0.02); return g.getImageData(0, 0, c.width, c.height).data; };
   shot(511); shot(511);   // the first read-back moves the canvas off the GPU, which changes its edge smoothing a little
@@ -217,7 +217,7 @@ const fixedPanel = await page.evaluate(async () => {
     if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) { panelDiff++; const k = `${x >> 5 << 5},${y >> 5 << 5}`; where[k] = (where[k] || 0) + 1; }
   }
   // the left handle's place at rest: it moves away when the yoke turns
-  const h = YOKE.handles[0], [hx0, hy0] = panelToCanvas([h.x, h.y]), [hx1, hy1] = panelToCanvas([h.x + h.w, h.y + h.h]);
+  const h = YOKE.handles[0], [hx0, hy0] = yokeToCanvas([h.x, h.y], {}), [hx1, hy1] = yokeToCanvas([h.x + h.w, h.y + h.h], {});
   let handlePx = 0, handleDiff = 0;
   for (let y = Math.ceil(hy0); y < hy1; y++) for (let x = Math.ceil(hx0); x < hx1; x++) {
     const i = (y * c.width + x) * 4; handlePx++;
@@ -225,7 +225,7 @@ const fixedPanel = await page.evaluate(async () => {
   }
   return { panelPx, panelDiff, handlePx, handleDiff, where: Object.entries(where).sort((p, q) => q[1] - p[1]).slice(0, 6), rolls: [roll0, roll1] };
 });
-check('picture: panel pixels identical at roll -1 and +1 (the panel is on the base)', fixedPanel.panelPx > 60000 && fixedPanel.panelDiff === 0, JSON.stringify(fixedPanel));
+check('picture: panel pixels identical at roll -1 and +1 (the panel is on the base)', fixedPanel.panelPx > 40000 && fixedPanel.panelDiff === 0, JSON.stringify(fixedPanel));
 check('picture: the handle region changes between roll -1 and +1', fixedPanel.handleDiff > fixedPanel.handlePx * 0.15, JSON.stringify(fixedPanel));
 
 // ---- 6c. nav lights: red and green light on the floor near the wingtips (flashing lights off so they don't add noise)
@@ -250,6 +250,30 @@ const navGlow = await page.evaluate(() => {
 await page.screenshot({ path: `${out}/yoke-1440x760-nav-night.png` });
 await page.evaluate(() => { const m = demo.pretendBus.yokes[0]; m.setSwitch('STROBE', true); m.setSwitch('BCN', true); demo.tick(0.05); });
 await rollShots('1440x760');
+
+// ---- 6d. avionics by bus: the status lamps and the cabin view (View: inside the cabin) differ for bus 1, bus 2, both
+const buses = await page.evaluate(() => {
+  const v = demo.view3d, m = demo.pretendBus.yokes[0], out = {};
+  v.setView('cabin'); m.setSwitch('STROBE', false); m.setSwitch('BCN', false);   // no flashes between the frames
+  const gl = v.renderer.getContext();
+  for (const [name, b1, b2] of [['off', false, false], ['bus1', true, false], ['bus2', false, true], ['both', true, true]]) {
+    m.setSwitch('BUS1', b1); m.setSwitch('BUS2', b2); demo.tick(0.05); const st = v.render(0.05);
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, d = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    out[name] = { d, cabin: st.cabin, lamps: ['bus1', 'bus2'].map((id) => document.getElementById(id).classList.contains('on')), both: document.getElementById('buses').classList.contains('both') };
+  }
+  const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n; };
+  const pairs = {};
+  for (const [a, b] of [['off', 'bus1'], ['off', 'bus2'], ['bus1', 'bus2'], ['bus1', 'both'], ['bus2', 'both']]) pairs[`${a}-${b}`] = diff(out[a].d, out[b].d);
+  const res = { pairs, cabin: Object.fromEntries(Object.entries(out).map(([k, o]) => [k, o.cabin])), lamps: Object.fromEntries(Object.entries(out).map(([k, o]) => [k, [...o.lamps, o.both]])) };
+  m.setSwitch('BUS1', true); m.setSwitch('BUS2', true); m.setSwitch('STROBE', true); m.setSwitch('BCN', true); demo.tick(0.05);
+  return res;
+});
+check('bus lamps: bus 1 alone, bus 2 alone, both (brighter)', JSON.stringify(buses.lamps) === JSON.stringify({ off: [false, false, false], bus1: [true, false, false], bus2: [false, true, false], both: [true, true, true] }), JSON.stringify(buses.lamps));
+check('3D cabin gets each bus on its own', buses.cabin.bus1.bus1 && !buses.cabin.bus1.bus2 && !buses.cabin.bus2.bus1 && buses.cabin.bus2.bus2 && buses.cabin.both.bus1 && buses.cabin.both.bus2, JSON.stringify(buses.cabin));
+check('cabin view: bus 1, bus 2 and both look different (real pixels)', Object.values(buses.pairs).every((n) => n > 1000), JSON.stringify(buses.pairs));
+await page.screenshot({ path: `${out}/yoke-1440x760-cabin-both-buses.png` });
+await page.evaluate(() => { demo.view3d.setView('rear'); demo.view3d.render(0.05); });
 const gain = (k, ch) => navGlow.on[k].avg[ch] - navGlow.off[k].avg[ch];
 check('NAV on: floor near the left wingtip turns red', navGlow.on.navLeft.visible && !navGlow.off.navLeft.visible && navGlow.on.navLeft.onScreen && gain('navLeft', 0) > 12 && gain('navLeft', 0) > 2 * gain('navLeft', 1), JSON.stringify(navGlow.off.navLeft) + ' -> ' + JSON.stringify(navGlow.on.navLeft));
 check('NAV on: floor near the right wingtip turns green', navGlow.on.navRight.onScreen && gain('navRight', 1) > 12 && gain('navRight', 1) > 2 * gain('navRight', 0), JSON.stringify(navGlow.off.navRight) + ' -> ' + JSON.stringify(navGlow.on.navRight));
@@ -330,7 +354,7 @@ await page.click('#useGamepad');
 await page.waitForFunction(() => demo.active().source === 'gamepad');
 s = await state();
 check('game controller path: switches and hat read', s.switches.NAV === true && s.hat === 'right');
-check('game controller path: chips 33-35 crossed out', await page.evaluate(() => [32, 33, 34].every((i) => document.querySelectorAll('#chips .chip')[i].classList.contains('missing'))));
+check('game controller path: chips 33-35 crossed out', await page.evaluate(() => { demo.tick(0.02); return true; }) && await page.evaluate(() => [32, 33, 34].every((i) => document.querySelectorAll('#chips .chip')[i].classList.contains('missing'))));
 
 // ---- 11. no WebGL
 await load('?flat=1');

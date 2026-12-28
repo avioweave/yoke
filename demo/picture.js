@@ -1,21 +1,22 @@
 // picture.js - draws the yoke as seen from the pilot's seat, live. Two layers:
 //   - the panel: the box on the base behind the yoke, with its red honeycomb backlight, the master / avionics /
 //     light switches and the ignition key. It is part of the base and never moves (as on the real yoke).
-//   - the yoke on top: the two handles with their hat, buttons and rockers, the crossbar that joins them above the
-//     panel, and the center stem down to the shaft. Only the yoke turns with roll (about the shaft) and moves a
-//     little toward you as you pull it (pitch).
-// A small box at the top shows the two axes as a dot. Layout from the maker's product photos (looked at, not
-// copied); not to scale.
+//   - the yoke in front: the two handles with their hat, buttons and rockers, joined by a bar that dips low between
+//     them (a wide U opening upward) through the hub on the shaft. Only the yoke moves: it turns about the shaft with
+//     roll, the full 90 degrees each way like the real yoke, and moves a little toward you as you pull it (pitch).
+//     It is drawn smaller than the panel so it stays inside the picture at every angle; being in front, it covers
+//     parts of the panel when turned, and switch and key clicks still go through it.
+// A small box in the top left corner shows the two axes as a dot. Layout from the maker's product photos (looked
+// at, not copied); not to scale.
 // Pure drawing + geometry: hitTest() and controlPoint() let the demo (and the browser test) click on controls.
 import { SWITCHES, MAGNETO_POSITIONS } from '../src/index.js';
 
 export const PICTURE_W = 900;
 export const PICTURE_H = 560;
-const CX = 450, CY = 342;                    // where the shaft sits on the canvas
-const SIZE = 0.95;                          // picture units -> canvas pixels
-// The real yoke turns 90 degrees each way (180 in all, maker's product page). The picture turns at most 18 degrees
-// each way so the whole yoke stays in view and readable; the box above it shows the exact values.
-export const MAX_TURN = (18 * Math.PI) / 180;
+const CX = 450, CY = 268;                    // where the panel's origin sits on the canvas
+const SIZE = 0.95;                          // panel units -> canvas pixels
+// The real yoke turns 90 degrees each way (180 in all, maker's product page); the picture shows the true angle.
+export const FULL_TURN = Math.PI / 2;
 
 // ---- panel geometry: fixed, in panel coordinates (origin = shaft); never turned or moved by pitch
 const SW = 40;                               // the switch block's offset from the panel's left edge
@@ -33,27 +34,44 @@ export const PANEL = {
   key: { x: 190, y: 28, r: 22, label: 46 },
 };
 
-// ---- yoke geometry: in yoke coordinates (origin = shaft, before turning); turns with roll, moves with pitch
+// ---- yoke geometry: in yoke coordinates (origin = the hub on the shaft, before turning); turns with roll, moves with
+// pitch. The bar runs from the bottom of each handle down through the hub: a wide U opening upward.
 const rocker = (x, y, w, h, a, b, dir) => ({ x, y, w, h, a, b, dir });   // a = top/left half id, b = bottom/right half id
+const cubic = (p0, p1, p2, p3, n) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n, u = 1 - t;
+  return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
+});
+const halfBar = cubic([-260, -125], [-262, -30], [-120, 0], [0, 0], 24);   // left handle's bottom -> hub
 export const YOKE = {
-  handles: [{ x: -384, y: -238, w: 100, h: 280 }, { x: 284, y: -238, w: 100, h: 280 }],
-  crossbar: { x: -300, y: -196, w: 600, h: 34 },   // joins the handles above the panel (panel top y = -92)
-  stem: { x: -20, y: -170, w: 40, h: 182 },         // from the crossbar down to the shaft at x = 0
-  hub: { x: 0, y: 12, r: 30 },
-  hat: { x: -340, y: -200, r: 19 },
+  handles: [{ x: -310, y: -270, w: 100, h: 160 }, { x: 210, y: -270, w: 100, h: 160 }],
+  // the bar: a thick line through these points (left handle -> hub -> right handle); its lowest point is the hub,
+  // well below the handles' bottom ends (y = -110)
+  bar: { points: [...halfBar, ...halfBar.slice(0, -1).reverse().map(([x, y]) => [-x, y])], width: 44 },
+  hub: { x: 0, y: 0, r: 30 },
+  hat: { x: -266, y: -232, r: 19 },
   buttons: {
-    LEFT_WHITE: { x: -300, y: -208, r: 9, color: '#e6e6e6' },
-    RIGHT_WHITE: { x: 300, y: -208, r: 9, color: '#e6e6e6' },
-    RED: { x: 340, y: -206, r: 14, color: '#d0262b' },
-    TRIGGER: { x: -382, y: -150, w: 12, h: 30, color: '#e6e6e6' },        // the trigger on the back of the left handle
+    LEFT_WHITE: { x: -226, y: -240, r: 9, color: '#e6e6e6' },
+    RIGHT_WHITE: { x: 226, y: -240, r: 9, color: '#e6e6e6' },
+    RED: { x: 266, y: -238, r: 14, color: '#d0262b' },
+    TRIGGER: { x: -308, y: -182, w: 12, h: 30, color: '#e6e6e6' },        // the trigger on the back of the left handle
   },
   rockers: [
-    rocker(-356, -150, 15, 34, 'LEFT_ROCKER_UP', 'LEFT_ROCKER_DOWN', 'v'),
-    rocker(-320, -150, 15, 34, 'RIGHT_ROCKER_UP', 'RIGHT_ROCKER_DOWN', 'v'),
-    rocker(334, -172, 36, 14, 'BLACK_TOP_LEFT', 'BLACK_TOP_RIGHT', 'h'),   // the right handle's four black buttons
-    rocker(334, -147, 36, 14, 'BLACK_BOTTOM_LEFT', 'BLACK_BOTTOM_RIGHT', 'h'),
+    rocker(-282, -180, 15, 34, 'LEFT_ROCKER_UP', 'LEFT_ROCKER_DOWN', 'v'),
+    rocker(-246, -180, 15, 34, 'RIGHT_ROCKER_UP', 'RIGHT_ROCKER_DOWN', 'v'),
+    rocker(260, -204, 36, 14, 'BLACK_TOP_LEFT', 'BLACK_TOP_RIGHT', 'h'),   // the right handle's four black buttons
+    rocker(260, -179, 36, 14, 'BLACK_BOTTOM_LEFT', 'BLACK_BOTTOM_RIGHT', 'h'),
   ],
 };
+// the shaft (and the yoke's hub) on the canvas: the hole in the middle of the panel
+const SX = CX + PANEL.shaft.x * SIZE, SY = CY + PANEL.shaft.y * SIZE;
+/** The yoke's farthest point from the hub, in yoke units (handle corners, bar edge, hub). */
+export const YOKE_REACH = Math.max(
+  ...YOKE.handles.flatMap((h) => [[h.x, h.y], [h.x + h.w, h.y], [h.x, h.y + h.h], [h.x + h.w, h.y + h.h]].map(([x, y]) => Math.hypot(x, y))),
+  ...YOKE.bar.points.map(([x, y]) => Math.hypot(x, y) + YOKE.bar.width / 2), YOKE.hub.r);
+// yoke units -> canvas pixels: small enough that the whole yoke stays inside the picture at any angle, pulled out
+// (8 px lower and 5% bigger) or pushed in, with a few pixels to spare
+const MAX_PITCH_GROW = 1.05, MAX_PITCH_DY = 8;
+export const YOKE_SIZE = Math.min(PICTURE_H - SY - MAX_PITCH_DY - 4, SY - MAX_PITCH_DY - 4, SX - 4) / (YOKE_REACH * MAX_PITCH_GROW);
 /** Both layers in one object (older code reads GEOMETRY.switches, GEOMETRY.hat, ...). */
 export const GEOMETRY = { ...PANEL, ...YOKE };
 
@@ -62,10 +80,13 @@ export const KEY_ANGLES = { OFF: -80, R: -35, L: 10, BOTH: 55, START: 100 };
 const rad = (d) => (d * Math.PI) / 180;
 const keyLabelAt = (p) => { const k = PANEL.key, a = rad(KEY_ANGLES[p]); return [k.x + Math.sin(a) * k.label, k.y - Math.cos(a) * k.label]; };
 
-/** How the yoke (not the panel) is drawn for a state: turned by roll, nudged down and bigger by pitch (pulled = closer). */
+/**
+ * How the yoke (not the panel) is drawn for a state: turned by roll (roll 1 = 90 degrees clockwise, the real yoke's
+ * full turn), nudged down and bigger by pitch (pulled = closer).
+ */
 export function transformOf(view = {}) {
   const roll = view.roll || 0, pitch = view.pitch || 0;
-  return { angle: roll * MAX_TURN, dy: pitch * 8, scale: SIZE * (1 + pitch * 0.05) };
+  return { angle: roll * FULL_TURN, dy: pitch * MAX_PITCH_DY, scale: YOKE_SIZE * (1 + pitch * (MAX_PITCH_GROW - 1)) };
 }
 /** panel coordinates -> canvas (fixed: the same for every roll and pitch) */
 export function panelToCanvas([x, y]) { return [CX + x * SIZE, CY + y * SIZE]; }
@@ -74,12 +95,12 @@ export function toPanel([px, py]) { return [(px - CX) / SIZE, (py - CY) / SIZE];
 /** yoke coordinates -> canvas (turned by roll, moved by pitch) */
 export function yokeToCanvas([x, y], view) {
   const t = transformOf(view), c = Math.cos(t.angle), s = Math.sin(t.angle);
-  return [CX + (x * c - y * s) * t.scale, CY + t.dy + (x * s + y * c) * t.scale];
+  return [SX + (x * c - y * s) * t.scale, SY + t.dy + (x * s + y * c) * t.scale];
 }
 /** canvas -> yoke coordinates */
 export function toYoke([px, py], view) {
   const t = transformOf(view), c = Math.cos(t.angle), s = Math.sin(t.angle);
-  const x = (px - CX) / t.scale, y = (py - CY - t.dy) / t.scale;
+  const x = (px - SX) / t.scale, y = (py - SY - t.dy) / t.scale;
   return [x * c + y * s, -x * s + y * c];
 }
 /** Kept for older callers: yoke coordinates -> canvas (same as yokeToCanvas). */
@@ -90,16 +111,23 @@ const inBox = (x, y, b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 
 const inCircle = (x, y, c, pad = 0) => Math.hypot(x - c.x, y - c.y) <= c.r + pad;
 const HAT_DIRS = ['up', 'up-right', 'right', 'down-right', 'down', 'down-left', 'left', 'up-left'];
 
-/** True when a yoke-coordinate point is on the yoke's body (handles, crossbar, stem or hub). */
+const segDist = (x, y, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+};
+/** True when a yoke-coordinate point is on the yoke's body (handles, the low bar or the hub). */
 export function onYokeBody(x, y) {
-  const Y = YOKE;
-  return Y.handles.some((h) => inBox(x, y, h)) || inBox(x, y, Y.crossbar) || inBox(x, y, Y.stem) || inCircle(x, y, Y.hub);
+  const Y = YOKE, P = Y.bar.points;
+  if (Y.handles.some((h) => inBox(x, y, h)) || inCircle(x, y, Y.hub)) return true;
+  for (let i = 1; i < P.length; i++) if (segDist(x, y, P[i - 1], P[i]) <= Y.bar.width / 2) return true;
+  return false;
 }
 
 /**
  * What is under a canvas point: { kind: 'switch', name } | { kind: 'key', position } | { kind: 'button', id }
  * | { kind: 'hat', direction } | { kind: 'yoke' } (anywhere else on the yoke or the panel: drag to fly) | null.
- * The yoke is drawn on top of the panel, so its controls and body are tested first.
+ * The yoke is in front, so its grip controls come first. Its body is not a click target over a switch or the key:
+ * those clicks go through it (a turned yoke covers parts of the panel).
  */
 export function hitTest(px, py, view) {
   const [x, y] = toYoke([px, py], view), Y = YOKE;
@@ -115,11 +143,10 @@ export function hitTest(px, py, view) {
     const first = r.dir === 'v' ? y < r.y : x < r.x;
     return { kind: 'button', id: first ? r.a : r.b };
   }
-  if (onYokeBody(x, y)) return { kind: 'yoke' };
   const [qx, qy] = toPanel([px, py]), P = PANEL;
   for (const [name, s] of Object.entries(P.switches)) if (inRect(qx, qy, { ...s, w: s.w + 6, h: s.h + 6 })) return { kind: 'switch', name };
   for (const p of MAGNETO_POSITIONS) { const [lx, ly] = keyLabelAt(p); if (Math.hypot(qx - lx, qy - ly) < 17) return { kind: 'key', position: p }; }
-  if (inBox(qx, qy, P.face)) return { kind: 'yoke' };
+  if (onYokeBody(x, y) || inBox(qx, qy, P.face)) return { kind: 'yoke' };
   return null;
 }
 
@@ -138,10 +165,10 @@ export function controlPoint(kind, name, view) {
     const r = Y.rockers.find((q) => q.a === name || q.b === name), first = r.a === name;
     return yokeToCanvas(r.dir === 'v' ? [r.x, r.y + (first ? -r.h / 4 : r.h / 4)] : [r.x + (first ? -r.w / 4 : r.w / 4), r.y], view);
   }
-  if (kind === 'yoke') return yokeToCanvas([0, -100], view);   // on the stem
+  if (kind === 'yoke') return yokeToCanvas([0, 0], view);   // the hub
   throw new Error(`unknown control kind ${kind}`);
 }
-export const AXIS_BOX = { x: 410, y: 8, size: 80 };
+export const AXIS_BOX = { x: 16, y: 40, size: 80 };   // top left, out of the turning yoke's reach
 
 // ---------------------------------------------------------------- drawing
 const LIT = '#ffd166';
@@ -180,18 +207,17 @@ export function drawPicture(ctx, view = {}) {
   g.fillStyle = '#0b0c0e'; g.beginPath(); g.arc(P.shaft.x, P.shaft.y, P.shaft.r, 0, Math.PI * 2); g.fill();   // the shaft's hole
   g.restore();
 
-  // ---- the yoke on top: turns about the shaft with roll, moves with pitch
+  // ---- the yoke in front: turns about the shaft with roll, moves with pitch
   const t = transformOf(view);
-  g.save(); g.translate(CX, CY + t.dy); g.rotate(t.angle); g.scale(t.scale, t.scale);
+  g.save(); g.translate(SX, SY + t.dy); g.rotate(t.angle); g.scale(t.scale, t.scale);
+  const bar = Y.bar, line = () => { g.beginPath(); bar.points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  line(); g.strokeStyle = '#3a3f46'; g.lineWidth = bar.width + 4; g.stroke();     // the bar's edge
   g.fillStyle = '#16181b'; g.strokeStyle = '#3a3f46'; g.lineWidth = 2;
-  const st = Y.stem, cb = Y.crossbar;
-  rrect(g, st.x, st.y, st.w, st.h, 10); g.fill(); g.stroke();
-  rrect(g, cb.x, cb.y, cb.w, cb.h, 14); g.fill(); g.stroke();
-  for (const h of Y.handles) { rrect(g, h.x, h.y, h.w, h.h, 34); g.fill(); g.stroke(); }
-  rrect(g, cb.x + 40, cb.y + 2, cb.w - 80, cb.h - 4, 12); g.fill();          // hide the seams where the bar meets the handles
-  rrect(g, st.x + 2, cb.y + 2, st.w - 4, cb.h + 20, 8); g.fill();
-  for (const h of Y.handles) { g.fillStyle = '#202328'; rrect(g, h.x + 10, h.y + 10, h.w - 20, 120, 24); g.fill(); }
-  g.fillStyle = '#202328'; g.strokeStyle = '#3a3f46'; g.beginPath(); g.arc(Y.hub.x, Y.hub.y, Y.hub.r, 0, Math.PI * 2); g.fill(); g.stroke();
+  for (const h of Y.handles) { rrect(g, h.x, h.y, h.w, h.h, 30); g.fill(); g.stroke(); }
+  line(); g.strokeStyle = '#16181b'; g.lineWidth = bar.width; g.stroke();          // the bar, joined into the handles
+  for (const h of Y.handles) { g.fillStyle = '#202328'; rrect(g, h.x + 10, h.y + 10, h.w - 20, 110, 22); g.fill(); }
+  g.fillStyle = '#202328'; g.strokeStyle = '#3a3f46'; g.lineWidth = 2; g.beginPath(); g.arc(Y.hub.x, Y.hub.y, Y.hub.r, 0, Math.PI * 2); g.fill(); g.stroke();
   g.fillStyle = '#2b2f35'; g.beginPath(); g.arc(Y.hub.x, Y.hub.y, 12, 0, Math.PI * 2); g.fill();
   drawHat(g, view.hat || 'center');
   for (const [id, b] of Object.entries(Y.buttons)) {
@@ -199,8 +225,8 @@ export function drawPicture(ctx, view = {}) {
     if (b.r) { g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill(); }
     else { rrect(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 4); g.fill(); }
   }
-  g.fillStyle = '#9aa3ad'; g.font = '600 10px system-ui, sans-serif';
-  g.fillText('TRIG', Y.buttons.TRIGGER.x + 14, Y.buttons.TRIGGER.y + 28);
+  g.fillStyle = '#9aa3ad'; g.font = `600 ${Math.round(10 / YOKE_SIZE)}px system-ui, sans-serif`;   // 10 px on the canvas
+  g.fillText('TRIG', Y.buttons.TRIGGER.x + 22, Y.buttons.TRIGGER.y + 34);
   for (const r of Y.rockers) drawRocker(g, r, pressed);
   g.restore();
   g.restore();
@@ -270,9 +296,9 @@ function drawAxisBox(g, view) {
   g.strokeStyle = '#30363d'; g.beginPath(); g.moveTo(b.x + 8, cy); g.lineTo(b.x + b.size - 8, cy); g.moveTo(cx, b.y + 8); g.lineTo(cx, b.y + b.size - 8); g.stroke();
   const r = (b.size - 20) / 2;
   g.fillStyle = LIT; g.beginPath(); g.arc(cx + (view.roll || 0) * r, cy + (view.pitch || 0) * r, 6, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#9aa3ad'; g.font = '11px system-ui, sans-serif'; g.textAlign = 'center';
-  g.textAlign = 'right'; g.fillText(`roll ${fmt(view.roll)}`, b.x - 10, cy - 4);
-  g.fillText(`pitch ${fmt(view.pitch)}`, b.x - 10, cy + 12);
-  g.textAlign = 'left'; g.fillText('← roll →', b.x + b.size + 10, cy - 4); g.fillText('↑ push / pull ↓', b.x + b.size + 10, cy + 12);
+  g.fillStyle = '#9aa3ad'; g.font = '11px system-ui, sans-serif'; g.textAlign = 'left';
+  const tx = b.x + b.size + 10, deg = Math.round(((view.roll || 0) * FULL_TURN * 180) / Math.PI);
+  g.fillText(`roll ${fmt(view.roll)} (${deg > 0 ? '+' : ''}${deg}°)`, tx, cy - 20); g.fillText(`pitch ${fmt(view.pitch)}`, tx, cy - 4);
+  g.fillText('← roll →', tx, cy + 16); g.fillText('↑ push / pull ↓', tx, cy + 32);
 }
 const fmt = (v) => `${(v || 0) >= 0 ? '+' : ''}${(v || 0).toFixed(2)}`;
