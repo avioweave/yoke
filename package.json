@@ -1,0 +1,40 @@
+{
+  "name": "@lewismoten/avioweave-yoke",
+  "version": "0.1.0",
+  "description": "AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator peripherals.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "sync-hangar": "node scripts/sync-hangar.mjs"
+  },
+  "keywords": [
+    "avioweave",
+    "webhid",
+    "gamepad",
+    "flight-simulator",
+    "cockpit",
+    "yoke"
+  ],
+  "author": "Lewis Moten",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lewismoten/avioweave-yoke.git"
+  },
+  "homepage": "https://lewismoten.github.io/avioweave-yoke/",
+  "bugs": {
+    "url": "https://github.com/lewismoten/avioweave-yoke/issues"
+  },
+  "devDependencies": {
+    "@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.2"
+  }
+}

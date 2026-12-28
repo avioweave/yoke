@@ -1,0 +1,64 @@
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+header, main, #noHid { max-width: 1680px; margin: 0 auto; padding: 0 16px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding-top: 6px; padding-bottom: 4px; }
+header h1 { font-size: 20px; margin: 0; }
+header .src { margin-left: auto; font-size: 13px; }
+#connectBox { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage { display: flex; gap: 14px; align-items: flex-start; }
+/* Wide screens: one screen, no page scrolling. The picture's height is what is left after the header, the card
+   title, the raw line, the two rows of button chips and the tools row; the log scrolls inside the dock. */
+:root { --pic-h: min(calc(100vh - 234px), calc((100vw - 560px) * 560 / 900), 560px); }
+@media (min-width: 901px) and (min-height: 560px) {
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  main { flex: 1 1 0; min-height: 0; width: 100%; box-sizing: border-box; padding-bottom: 6px; }
+  .stage { height: 100%; align-items: stretch; }
+  .col-yoke { overflow: hidden; }
+  .col-airplane { min-height: 0; overflow: hidden; }
+  .dock { flex: 1 1 0; min-height: 60px; overflow-y: auto; }
+}
+.col-yoke { flex: 0 0 auto; width: calc(var(--pic-h) * 900 / 560 + 22px); min-width: 0; }
+.col-airplane { flex: 1 1 0; min-width: 300px; display: flex; flex-direction: column; gap: 6px; }
+canvas.pic { display: block; height: var(--pic-h); width: calc(var(--pic-h) * 900 / 560); max-width: 100%; touch-action: none; border-radius: 8px; }
+.view3d { margin: 0; flex: 0 0 auto; }
+.view3d .viewport { border-radius: 10px; overflow: hidden; border: 1px solid #30363d; }
+.view3d canvas { display: block; width: 100%; height: clamp(180px, calc(100vh - 300px), 560px); }
+.view3d .under { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; color: #8b949e; margin-top: 3px; }
+.view3d .nogl { color: #ffd166; font-size: 13px; margin: 0; }
+.view3d.flat .viewport { display: none; }
+.status { color: #c9d1d9; }
+.card { margin: 0; padding: 6px 10px; border: 1px solid #30363d; border-radius: 10px; background: #0f141a; }
+.card h3 { margin: 0 0 4px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h1 small, h3 small, .dockTitle small { color: #8b949e; font-weight: 400; font-size: 13px; }
+button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid #3a4048; background: #21262d; color: #e6edf3; cursor: pointer; }
+button:hover { background: #30363d; }
+#connect { background: #ffd166; color: #000; border-color: #ffd166; font-weight: 700; }
+select { font: inherit; font-size: 13px; background: #21262d; color: #e6edf3; border: 1px solid #3a4048; border-radius: 4px; }
+.raw { font: 12px ui-monospace, monospace; background: #161b22; padding: 3px 8px; border-radius: 6px; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; margin: 3px 0; }
+.chip { font: 11px ui-monospace, monospace; text-align: center; padding: 2px 0; border-radius: 4px; background: #1b2027; color: #8b949e; }
+.chip.on { background: #ffd166; color: #111; font-weight: 700; }
+.chip.missing { opacity: 0.35; text-decoration: line-through; }
+.tools { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: #c9d1d9; margin-top: 4px; }
+.yokeList { color: #8b949e; }
+.tools.feel { color: #8b949e; margin-top: 3px; }
+.tools.feel b { color: #c9d1d9; font-weight: 600; }
+.speed input { width: 70px; vertical-align: middle; }
+.yokeList button { padding: 1px 6px; font-size: 12px; }
+.dock { border: 1px solid #30363d; border-radius: 8px; padding: 4px 8px; background: #0f141a; }
+.dockTitle { margin: 0; font-size: 13px; font-weight: 600; }
+.log { font: 12px ui-monospace, monospace; color: #c9d1d9; margin: 2px 0; padding-left: 16px; }
+.dock summary { cursor: pointer; font-size: 13px; color: #8b949e; }
+.legend { font-size: 12px; color: #c9d1d9; padding-left: 18px; margin: 4px 0; }
+.legend b { color: #e6edf3; }
+.hint { color: #8b949e; font-size: 13px; }
+a { color: #79c0ff; }
+@media (max-width: 900px) {
+  .stage { flex-direction: column; }
+  .col-yoke, .col-airplane { width: 100%; min-width: 0; }
+  canvas.pic { width: 100%; height: auto; }
+  .view3d canvas { height: 62vw; }
+  .chips { grid-template-columns: repeat(12, 1fr); }
+  .log { max-height: 40vh; overflow-y: auto; }
+}

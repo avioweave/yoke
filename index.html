@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Yoke demo</title>
+<meta name="description" content="Read a USB flight yoke in the browser (WebHID, or the Gamepad API) and fly a 3D airplane's ailerons, elevator, lights and engine with it. Works without hardware too.">
+<link rel="stylesheet" href="demo/style.css">
+<script type="importmap">{ "imports": { "three": "./demo/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<header>
+  <h1>AvioWeave Yoke <small>demo</small></h1>
+  <section id="connectBox">
+    <button type="button" id="connect" title="Pick the yoke in the browser's window (WebHID: every button)">Connect yoke</button>
+    <button type="button" id="useGamepad" title="Read the yoke as a game controller: works in more browsers, but the key's L, BOTH and START (buttons 33-35) are missing">Use as game controller</button>
+    <button type="button" id="forgetAll" title="Disconnect every yoke and make the browser forget them">Forget all</button>
+  </section>
+  <a class="src" href="https://github.com/lewismoten/avioweave-yoke">Source and documentation</a>
+</header>
+<p id="noHid" hidden>This browser can't talk to USB HID devices. The pretend yoke always works; to read a real yoke
+  here, press <b>Use as game controller</b>, or open this page in <b>Chrome</b> or <b>Edge</b> on a computer.</p>
+
+<main>
+  <div class="stage">
+    <div class="col-yoke">
+      <section class="card">
+        <h3 id="title">Pretend yoke <small id="subtitle">drag the yoke to fly; click the switches, the key positions, the hat, buttons and rockers</small></h3>
+        <canvas id="picture" class="pic" width="900" height="560"></canvas>
+        <p id="raw" class="raw" title="The last input report, byte by byte (hex), and how many reports came in"></p>
+        <div id="chips" class="chips" aria-label="Buttons 1 to 35: lit while held"></div>
+        <div class="tools">
+          <button type="button" id="copyReport" title="Copy a plain-text report (browser, ids, description, the last reports and the button log) to paste into a message">Copy report</button>
+          <button type="button" id="clearLog">Clear log</button>
+          <label><input type="checkbox" id="invertRoll"> flip roll</label>
+          <label><input type="checkbox" id="invertPitch"> flip pitch</label>
+          <button type="button" id="calibrate" title="Turn and push/pull the yoke to all its stops for 8 seconds, then let go">Calibrate</button>
+          <span id="yokeList" class="yokeList"></span>
+        </div>
+        <div class="tools feel" title="Software only: the yoke has no motor, so nothing here makes it harder to turn; these change how its movement reaches the airplane">
+          <b>Feel</b>
+          <label title="Small movements near center do less; the ends still reach full travel">Curve <select id="expo"><option value="0" selected>straight</option><option value="0.3">30%</option><option value="0.6">60%</option></select></label>
+          <label title="Values closer to center than this read 0">Dead zone <select id="deadzone"><option value="0">0%</option><option value="0.02" selected>2%</option><option value="0.05">5%</option><option value="0.1">10%</option></select></label>
+          <label title="The surfaces follow the yoke with a short lag">Smoothing <select id="smoothing"><option value="0" selected>off</option><option value="0.1">0.1 s</option><option value="0.3">0.3 s</option></select></label>
+          <label title="Less surface movement at higher pretend airspeed, as real controls get heavier"><input type="checkbox" id="loading"> loading</label>
+          <label class="speed">at <input type="range" id="airspeed" min="0" max="160" step="10" value="100"> <span id="airspeedOut">100 kt</span></label>
+        </div>
+      </section>
+    </div>
+    <div class="col-airplane">
+      <figure id="view3d" class="view3d">
+        <div class="viewport"><canvas id="plane3d" aria-label="3D view of the pretend airplane"></canvas></div>
+        <p class="nogl" hidden>This browser can't draw 3D (no WebGL), so the airplane isn't shown. The word list below
+          tells what every part is doing.</p>
+        <figcaption class="under">
+          <label>View <select id="camera"><option value="rear">from behind (ailerons, elevator)</option><option value="front">from the front (cabin)</option></select></label>
+          <span id="status" class="status"></span>
+        </figcaption>
+      </figure>
+      <div class="dock">
+        <p class="dockTitle">Button log <small>(press each button once; the number and name land here)</small></p>
+        <ul id="log" class="log" aria-label="Button, switch and key log"></ul>
+        <details>
+          <summary>The airplane, part by part</summary>
+          <ul id="partsList" class="legend"></ul>
+        </details>
+        <details>
+          <summary>How to try it</summary>
+          <p class="hint">The yoke only reports positions; the airplane lives in this page. Turn the yoke: the ailerons
+            move. Push and pull: the elevator moves. MASTER BAT up: the panel lights glow; AVIONICS BUS1 or BUS2: the
+            radios glow; the light switches turn on the beacon, landing, taxi, nav and strobe lights. Turn the key to
+            START (and hold it there) with BAT on: the propeller cranks, the engine catches and keeps running when the
+            key springs back to BOTH; OFF stops it.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</main>
+<script type="module" src="demo/main.js"></script>
+</body>
+</html>
