@@ -92,14 +92,17 @@ export function createView3d(figure) {
   };
 
   // camera: behind the left wing and above, so the ailerons and the elevator are in sight; 'front' shows the whole
-  // airplane from ahead (cabin glow through the canopy); 'cabin' looks down at the instrument panel and radios
+  // airplane from ahead (cabin glow through the canopy); 'cabin' is the hangar's Cabin view of the panel and radios
+  // a direction from the hangar demo's orbit angles (around = az, up = el), so its preset views can be reused as is
+  function orbitDir(az, el) { return new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); }
   const VIEWS = {
     // k = distance factor; the rear view stands back a little so the near (left) wingtip and its red light stay in view
     rear: { target: new THREE.Vector3(-0.4, 0.9, 0.4), dir: new THREE.Vector3(-0.62, 0.5, 0.62).normalize(), k: 1.06 },
     front: { target: new THREE.Vector3(-0.85, 0.8, -0.75), dir: new THREE.Vector3(-0.5, 0.30, -0.81).normalize(), k: 0.92 },
-    // close up, from above and behind the seats, looking down through the canopy at the instrument panel: the radio
-    // stack's upper boxes (bus 1) and lower boxes (bus 2) light separately
-    cabin: { target: new THREE.Vector3(0.04, 1.42, -1.9), dir: new THREE.Vector3(0.1, 0.4, 0.91).normalize(), distance: 1.55 },
+    // the hangar's own Cabin view (its demo's 'cabin' spot since 0.6.5: target, around -0.18, up 0.5, 1.4 m): the
+    // panel and radio stack through the canopy from behind the seats. Bus 1 lights the upper stack, bus 2 the lower
+    // stack and the amber autopilot strip
+    cabin: { target: new THREE.Vector3(0.05, 1.4, -1.92), dir: orbitDir(-0.18, 0.5), distance: 1.4 },
   };
   let view = VIEWS.rear;
   function resize() {

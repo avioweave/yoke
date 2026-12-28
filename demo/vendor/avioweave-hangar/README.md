@@ -309,10 +309,10 @@ through (and suits a sleek plane that tucks its wheels away), a **spindle** is t
 Install it straight from GitHub (it is not on the npm registry):
 
 ```sh
-npm install three github:lewismoten/avioweave-hangar#v0.6.4
+npm install three github:lewismoten/avioweave-hangar#v0.6.5
 ```
 
-or in `package.json`: `"@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.4"`.
+or in `package.json`: `"@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.5"`.
 
 With a bundler (Vite, webpack, esbuild) just import it. Without one, map `three` with an import map and point at the
 files (copy `src/` anywhere you like):
@@ -392,7 +392,7 @@ You don't need to have flown to use the model. Here is what each moving part and
 | **Taxi light** | A wide, dim light on the nose gear leg for driving around the airport. It folds away with the gear, so it only shines when the nose gear is down. | `lights.taxi` |
 | **Landing light** | A narrow, bright light in the left wing's front edge that reaches far ahead, for takeoff and landing. | `lights.landing` |
 | **Panel light** | Lights the instrument panel and the cabin at night (warm white). | `lights.panel` |
-| **Avionics** | The radios and navigation boxes in the middle of the panel; their displays glow red. | `avionics` |
+| **Avionics** | The radios and navigation boxes in the middle of the panel; their displays glow red. | `avionics` (both), `avionicsBus1` (upper stack), `avionicsBus2` (lower stack and autopilot) |
 | **Pitot heat** | The pitot tube under the left wing measures airspeed from the air rushing into it. Ice could block it, so it has an electric heater. A real one shows nothing when it is on, so sim mode shows nothing; demo mode makes it glow orange with heat shimmer. | `pitotHeat` |
 | **De-ice boots** | Black rubber strips on the front edges of the wings and tail with air tubes inside. Switched on, air swells the tubes for a couple of seconds to crack ice off, then sucks them flat again, over and over. Both modes show the boots swelling (about 2 cm on the tubes) for 2.4 s every 6 s; real systems wait a minute or more between cycles. Demo mode also makes them glow blue. | `deIce` |
 | **Propeller heat** | Electric heaters in the propeller blades' roots that keep ice off them. Nothing to see on a real airplane or in either mode; the state is there for your systems. | `propHeat` |
@@ -450,7 +450,7 @@ import { buildNeedle, buildModel, MODELS, VERSION } from '@lewismoten/avioweave-
 | `lights` | `{ nav, beacon, strobe, taxi, landing, panel }` true/false | all off | |
 | `blink` | true/false | false | true: the beacon and strobes flash at the real rates above. false: they glow steadily. |
 | `avionics`, `pitotHeat`, `deIce`, `propHeat` | true/false | false | The boot cycle starts when `deIce` turns on. `avionics: true` means both avionics buses on. |
-| `avionicsBus1`, `avionicsBus2` | true/false | follow `avionics` | (0.6.4) Each avionics bus on its own, as on a typical light single: bus 1 lights the upper radio stack (COM/NAV 1, transponder), bus 2 the lower one (COM/NAV 2, audio panel, autopilot). The cabin's red glow scales with how many are lit. An unset bus follows `avionics`; `normState` reports `avionics` true when either bus is on. |
+| `avionicsBus1`, `avionicsBus2` | true/false | follow `avionics` | (0.6.4) Each avionics bus on its own, as on a typical light single: bus 1 lights the upper radio stack (COM/NAV 1, transponder), bus 2 the lower one (COM/NAV 2, audio panel, autopilot) and the autopilot's amber mode strip beside it. Each bus has its own red cabin light (bus 1 high, on the glareshield and canopy; bus 2 low, on the knees and floor), so the glow with both is about 1.5 times either alone. In the demo, 7 is bus 1 and Shift+7 bus 2 (0.6.5), and the Cabin view (Shift+4) looks at the panel from behind the seats. An unset bus follows `avionics`; `normState` reports `avionics` true when either bus is on. |
 | `cowlOpen` | 0..1 (or true/false) | 0 | Travels in about half a second. |
 | `cabinBright` | 0 and up | 1 | Scales the cabin lights (try 2 in daylight). |
 | `controls` | `{ aileron, elevator, rudder }` -1..1 | 0 | Full travel: ailerons 18 degrees, elevator 22, rudder 25. Each travels fully in a third of a second. |
@@ -475,7 +475,7 @@ airplane inside one `THREE.LOD`, and three.js picks one each frame by distance f
 
 | Level | Triangles | Draw calls | What it has |
 | --- | --- | --- | --- |
-| `high` | 26,808 | 162 | Everything: smooth curves, the cabin under the canopy (seats, instrument panel, radio stack, control wheels, lining, spar carry-through), inflating de-ice boots on the wings, stabilizer and fin, wheel wells and doors, a steerable nose wheel, canopy rails, antennas, rim details, a 14-station sculpted propeller with heater boots. |
+| `high` | 26,810 | 163 | Everything: smooth curves, the cabin under the canopy (seats, instrument panel, radio stack, control wheels, lining, spar carry-through), inflating de-ice boots on the wings, stabilizer and fin, wheel wells and doors, a steerable nose wheel, canopy rails, antennas, rim details, a 14-station sculpted propeller with heater boots. |
 | `medium` | 7,500 | 99 | Same shape with about a quarter of the segments; a simple cabin in the same colors under the same clear glass (no white skin, nothing sunk into it), no antennas, a 6-station propeller; parts that never move merged into one mesh per material. Keeps the paint, the tail number, the wells and the boots. |
 | `low` | 1,294 | 19 | Simple tapered shapes; the body keeps its paint and the wings and tail keep the wing paint picture (the same upper and lower pictures, never stretched across the leading or trailing edge), the black boot bands (matte rubber, their own mesh) and prop boots, the rest has colors baked in; the canopy is opaque tinted glass shaded to match the detailed levels' glass over the cabin. Still moves its gear, propeller, flaps, control surfaces and trim tab, and shows every light as a glow. The canopy hood slides. No tail number, cowl flaps or pitot tube; the wheel fairings (0.6.2) are 18-facet shells in the fairing color. |
 
@@ -483,8 +483,9 @@ Every level shows the same colors in the same places (0.6.1): the boot bands com
 (`boots.js`), the wing pictures are chosen per triangle, and test/browser-needle.mjs renders high, medium and low from
 the same camera for every scheme, wing pattern and two Fleet liveries and compares the mean color per region.
 0.6.2 was the Whorl review release plus Needle's nose, gear and tail-number paint; 0.6.3 adds the surface-detail
-layer (below) and fixes Bobbin's cage and speed bar; 0.6.4 splits the avionics into two buses; 0.6.5 cuts the draw
-calls and adds two far levels.
+layer (below) and fixes Bobbin's cage and speed bar; 0.6.4 splits the avionics into two buses; 0.6.5 makes the split
+plain to see (panel layout, autopilot strip, demo keys, Cabin view); 0.6.6 cuts the draw calls and adds two far
+levels.
 
 ### Surface detail (0.6.3)
 
@@ -632,7 +633,8 @@ The keys are in outlined groups in the side panel (each heading opens and closes
 | --- | --- | --- |
 | **Look** (top) | M | Realistic / Show systems: "Show systems: heaters glow and control surfaces move farther so you can see them." |
 | **Engine** | Space | Start / stop the engine |
-| | 7 | Avionics |
+| | 7 | Avionics bus 1 (upper radio stack) |
+| | ⇧7 | Avionics bus 2 (lower radio stack and autopilot) |
 | **Gear and doors** | G | Landing gear up / down (the doors open and close around it) |
 | | D | Slide the canopy open / shut |
 | | C | Cowl flaps open / shut |

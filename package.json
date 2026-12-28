@@ -1,6 +1,6 @@
 {
   "name": "@lewismoten/avioweave-yoke",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator peripherals.",
   "type": "module",
   "main": "src/index.js",
@@ -35,6 +35,6 @@
     "url": "https://github.com/lewismoten/avioweave-yoke/issues"
   },
   "devDependencies": {
-    "@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.4"
+    "@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.5"
   }
 }

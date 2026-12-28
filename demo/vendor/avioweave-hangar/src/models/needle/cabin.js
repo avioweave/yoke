@@ -70,12 +70,16 @@ export function buildCabin(mesh, std0) {
   const face = mesh(new THREE.PlaneGeometry(0.84, 0.3), panelMat, group, 'panel-face'); face.position.set(0, 1.43, PZ + 0.002);
   // the radio stack in two halves, one per avionics bus, as a typical light single splits them: bus 1 = the upper
   // boxes (COM/NAV 1, transponder), bus 2 = the lower ones (COM/NAV 2, audio panel and autopilot)
-  const BUS = [{ y: 1.48, units: [0, 1] }, { y: 1.36, units: [2, 3] }].map((b, i) => {
+  const BUS = [{ y: 1.44, units: [0, 1] }, { y: 1.32, units: [2, 3] }]   // (below the glareshield's shadow)
+    .map((b, i) => {
     const [t, gl] = radioTexture(b.units), mat = std0(0xffffff,   // (std0: the boxes don't take the cabin's own red light, so a dark bus stays dark)
       { map: t, emissiveMap: gl, emissive: 0x000000, roughness: 0.6 });
     const m = mesh(new THREE.PlaneGeometry(0.18, 0.12), mat, group, `radio-stack-bus${i + 1}`); m.position.set(0.06, b.y, PZ + 0.006);
     return { ...b, mat };
   });
+  // the autopilot's mode annunciator, on bus 2: an amber strip on the panel beside the lower stack
+  const apMat = new THREE.MeshBasicMaterial({ color: 0x1a1208, toneMapped: false });
+  const ap = mesh(new THREE.PlaneGeometry(0.1, 0.03), apMat, group, 'autopilot-annunciator'); ap.position.set(0.215, 1.3, PZ + 0.006);
   box(0.8, 0.04, 0.24, std(0x1d2024, { roughness: 0.9 }), 0, 1.6, PZ + 0.07, group, 'glareshield');
   // a red strip under the glareshield's back edge: the radio stack's glow seen from outside
   const lipMat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false });
@@ -90,7 +94,7 @@ export function buildCabin(mesh, std0) {
   }
   // panel flood; bus 1's upper boxes light the glareshield, canopy frame and the tops of the seats; bus 2's lower
   // boxes light the knees, seat cushions and floor
-  const LP = [new THREE.Vector3(0, 1.58, -1.6), new THREE.Vector3(0.06, 1.56, -1.66), new THREE.Vector3(0.06, 1.2, -1.6)];
+  const LP = [new THREE.Vector3(0, 1.58, -1.6), new THREE.Vector3(0.06, 1.54, -1.66), new THREE.Vector3(0.06, 1.18, -1.6)];
   for (const m of cabinMats) cabinLit(m, U);
   const panelGlow = glowSprite(0xffc27a, 0.8); panelGlow.position.set(0, 1.6, -1.72); panelGlow.material.opacity = 0.5; group.add(panelGlow);
   const busGlow = BUS.map((b) => { const s = glowSprite(0xff2a14, 0.32); s.position.set(0.06, b.y, -1.84); s.material.opacity = 0.6; group.add(s); return s; });   // a halo over its own half
@@ -103,6 +107,7 @@ export function buildCabin(mesh, std0) {
     U.cabinLightColor.value[0].set(warm.r, warm.g, warm.b).multiplyScalar(panel ? 1.3 * bright : 0);
     for (let i = 0; i < 2; i++) U.cabinLightColor.value[i + 1].set(red.r, red.g, red.b).multiplyScalar(on[i] ? 1.3 * bright : 0);
     panelMat.emissive.setHex(panel ? 0xffb35c : 0x000000); panelMat.emissiveIntensity = 1.4;
+    apMat.color.setHex(on[1] ? 0xffa020 : 0x1a1208);
     BUS.forEach((b, i) => { b.mat.emissive.setHex(on[i] ? 0xff3020 : 0x000000); b.mat.emissiveIntensity = 1.6; busGlow[i].visible = on[i]; });
     lipMat.color.setHex(lit ? (lit === 2 ? 0xff3a22 : 0x9a2414) : panel ? 0x5a4020 : 0x000000);
     panelGlow.visible = !!panel;

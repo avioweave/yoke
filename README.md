@@ -212,14 +212,14 @@ raw reports in hex, and the button log.
 The **3D airplane** is Needle (working name), a low-wing trainer with retractable gear, from the
 [AvioWeave Hangar](https://github.com/lewismoten/avioweave-hangar) package (MIT, same author), standing in a dim
 hangar, seen from behind the left wing so the ailerons and elevator are in sight (the View menu switches to the
-whole airplane from the front, or inside the cabin to see the instrument panel and radios). It is realistic by default: the hangar's "sim" mode, real flash rates for the beacon and
+whole airplane from the front, or the Cabin view of the instrument panel and radios, the same view as the AvioWeave Hangar demo's). It is realistic by default: the hangar's "sim" mode, real flash rates for the beacon and
 strobes, and no text over the view. The yoke flies it through a tiny pretend airplane (`demo/airplane.js`):
 
 - turning moves the ailerons, pushing / pulling moves the elevator (through the Feel settings);
 - **BAT** turns on the panel lights; with BAT on, **BUS1** powers the upper radios and **BUS2** the lower radios and
-  the autopilot. In the 3D cabin (View: inside the cabin) each bus lights its own radio displays, and the red glow
-  grows when both are on; under the 3D view, two lamps (**Bus 1: upper radios**, **Bus 2: lower radios +
-  autopilot**) light one at a time and get brighter when both are on;
+  the autopilot. In the 3D cabin (View: Cabin) bus 1 lights the upper radio stack, bus 2 the lower stack and
+  an amber autopilot strip, and the red glow is about 1.5 times brighter when both are on; under the 3D view, two
+  lamps (**Bus 1: upper radios**, **Bus 2: lower radios + autopilot**) light one at a time and get brighter when both are on;
 - the light switches (with BAT) turn on the beacon, landing, taxi, nav and strobe lights; the landing and taxi lights
   light the hangar floor, and the nav lights cast a soft red glow under the left wingtip, green under the right and a
   faint white one behind the tail, so you can tell they are on;
@@ -229,7 +229,7 @@ strobes, and no text over the view. The yoke flies it through a tiny pretend air
 
 Without WebGL (or with `?flat=1`) the page shows the word list "The airplane, part by part" instead.
 
-The package is a development dependency (`github:lewismoten/avioweave-hangar#v0.6.4`); because the demo has no build
+The package is a development dependency (`github:lewismoten/avioweave-hangar#v0.6.5`); because the demo has no build
 step, `npm run sync-hangar` copies the installed package into `demo/vendor/avioweave-hangar/` (with a `VERSION.md`),
 and `test/hangar-sync.test.mjs` fails if that copy differs from the installed package. To update: bump the tag in
 `package.json`, `npm install`, `npm run sync-hangar`, commit. The hangar scene (`demo/scene3d.js`) is adapted from the

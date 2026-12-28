@@ -251,7 +251,7 @@ await page.screenshot({ path: `${out}/yoke-1440x760-nav-night.png` });
 await page.evaluate(() => { const m = demo.pretendBus.yokes[0]; m.setSwitch('STROBE', true); m.setSwitch('BCN', true); demo.tick(0.05); });
 await rollShots('1440x760');
 
-// ---- 6d. avionics by bus: the status lamps and the cabin view (View: inside the cabin) differ for bus 1, bus 2, both
+// ---- 6d. avionics by bus: the status lamps and the hangar's Cabin view differ for bus 1, bus 2 and both
 const buses = await page.evaluate(() => {
   const v = demo.view3d, m = demo.pretendBus.yokes[0], out = {};
   v.setView('cabin'); m.setSwitch('STROBE', false); m.setSwitch('BCN', false);   // no flashes between the frames
