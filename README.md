@@ -6,7 +6,7 @@ AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
-**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+**See the family together:** [AvioWeave Sim](https://github.com/avioweave/sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://avioweave.github.io/sim/ All AvioWeave libraries: https://github.com/avioweave and https://avioweave.github.io/
 
 This library reads a USB flight yoke straight from a web page: how far it is turned (roll) and pushed or pulled
 (pitch), the hat switch, the twelve buttons and rockers on its two handles, the row of nine master, avionics and light
@@ -18,7 +18,7 @@ the yoke has nothing a computer can set, and the library never sends anything to
 Works with the **Honeycomb Alpha Flight Controls** yoke, USB id `294B:1900`. Not made, endorsed or supported by
 Honeycomb; the name is used only to say which hardware this talks to.
 
-**Live demo:** https://lewismoten.github.io/avioweave-yoke/ (Chrome or Edge; works without a yoke too)
+**Live demo:** https://avioweave.github.io/yoke/ (Chrome or Edge; works without a yoke too)
 
 > Status: 0.1.0, early. The report layout was read from a real unit's own HID description (model SB003011, macOS +
 > Chrome), and the whole button map, both axes and the hat were checked on that yoke (see "Seen on a real yoke").
@@ -154,7 +154,7 @@ unit is printed model SB003011), USB vendor `0x294B`, product `0x1900`.
 
 ### Hands-on test (what is still open)
 
-1. Open the [live demo](https://lewismoten.github.io/avioweave-yoke/) in Chrome.
+1. Open the [live demo](https://avioweave.github.io/yoke/) in Chrome.
 2. Before connecting, set every switch on the yoke **down** and the key to **OFF**. Click **Connect yoke** and pick
    the yoke. Without touching anything, look at the picture: do the switches show down and the key OFF (not "?")?
    That answers "first report on open".
@@ -171,7 +171,7 @@ unit is printed model SB003011), USB vendor `0x294B`, product `0x1900`.
 
 ## Try the demo
 
-Open the [live demo](https://lewismoten.github.io/avioweave-yoke/), or serve the folder through any web server:
+Open the [live demo](https://avioweave.github.io/yoke/), or serve the folder through any web server:
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000/
@@ -214,7 +214,7 @@ current axes, hat, key, switches and held buttons, the calibration and feel sett
 raw reports in hex, and the button log.
 
 The **3D airplane** is Needle (working name), a low-wing trainer with retractable gear, from the
-[AvioWeave Hangar](https://github.com/lewismoten/avioweave-hangar) package (MIT, same author), standing in a dim
+[AvioWeave Hangar](https://github.com/avioweave/hangar) package (MIT, same author), standing in a dim
 hangar, seen from behind the left wing so the ailerons and elevator are in sight (the View menu switches to the
 whole airplane from the front, or the Cabin view of the instrument panel and radios, the same view as the AvioWeave Hangar demo's). It is realistic by default: the hangar's "sim" mode, real flash rates for the beacon and
 strobes, and no text over the view. The yoke flies it through a tiny pretend airplane (`demo/airplane.js`):
@@ -233,27 +233,27 @@ strobes, and no text over the view. The yoke flies it through a tiny pretend air
 
 Without WebGL (or with `?flat=1`) the page shows the word list "The airplane, part by part" instead.
 
-The package is a development dependency (`github:lewismoten/avioweave-hangar#v0.6.5`); because the demo has no build
+The package is a development dependency (`github:avioweave/hangar#v0.6.5`); because the demo has no build
 step, `npm run sync-hangar` copies the installed package into `demo/vendor/avioweave-hangar/` (with a `VERSION.md`),
 and `test/hangar-sync.test.mjs` fails if that copy differs from the installed package. To update: bump the tag in
 `package.json`, `npm install`, `npm run sync-hangar`, commit. The hangar scene (`demo/scene3d.js`) is adapted from the
-[AvioWeave Throttle Quadrant](https://github.com/lewismoten/avioweave-throttle-quadrant) demo. The 3D view uses
+[AvioWeave Throttle Quadrant](https://github.com/avioweave/throttle-quadrant) demo. The 3D view uses
 [three.js](https://threejs.org/) (MIT license, copied unchanged into `demo/vendor/three.module.min.js`, release r170,
 with its license in `demo/vendor/three-LICENSE`). The library in `src/` has no dependencies.
 
 ## Install
 
-The package name is **`@lewismoten/avioweave-yoke`**. It is plain ES modules with no build step, so you can also copy
+The package name is **`@avioweave/yoke`**. It is plain ES modules with no build step, so you can also copy
 the `src/` folder into your project, or install straight from GitHub (it is not on the npm registry):
 
 ```sh
-npm install github:lewismoten/avioweave-yoke
+npm install github:avioweave/yoke
 ```
 
 ## Connect and read the yoke
 
 ```js
-import { Yokes } from '@lewismoten/avioweave-yoke';
+import { Yokes } from '@avioweave/yoke';
 
 const yokes = new Yokes();
 connectButton.onclick = async () => {                    // browsers only show a chooser after a click

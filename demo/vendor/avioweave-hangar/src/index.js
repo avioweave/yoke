@@ -1,7 +1,7 @@
 // AvioWeave Hangar - AvioWeave's own 3D vehicle models for three.js games and demos. Plain ES modules, no build step;
 // 'three' is a peer dependency (map it with an import map or let your bundler resolve it).
 //
-//   import { buildNeedle, MODELS } from '@lewismoten/avioweave-hangar';
+//   import { buildNeedle, MODELS } from '@avioweave/hangar';
 //   const plane = buildNeedle({ registration: 'NAVIO' });
 //   scene.add(plane.group);
 //   plane.update({ gear: { nose: 1, left: 1, right: 1 }, lights: { nav: true } }, dt);

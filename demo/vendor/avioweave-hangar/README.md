@@ -10,7 +10,7 @@ models: free to drop into your own three.js games and demos.
 > **Working name.** "AvioWeave Hangar" and the model names below are working names until they are confirmed. The
 > package name and the code may change with them.
 
-**Live demo:** https://lewismoten.github.io/avioweave-hangar/ (any browser with WebGL; everything runs from the
+**Live demo:** https://avioweave.github.io/hangar/ (any browser with WebGL; everything runs from the
 keyboard)
 
 Plain JavaScript modules, no build step. [three.js](https://threejs.org/) is the only thing it needs (a peer
@@ -56,7 +56,7 @@ names, logos or paint schemes.
 ## Whorl, the helicopter
 
 ```js
-import { buildWhorl, WHORL_PRESETS } from '@lewismoten/avioweave-hangar';
+import { buildWhorl, WHORL_PRESETS } from '@avioweave/hangar';
 const heli = buildWhorl({ ...WHORL_PRESETS[3], registration: 'N0HELO' });   // the generic police scheme
 scene.add(heli.group);                                                       // skids on y = 0
 heli.update({ rotor: 1, lights: { nav: true, beacon: true, searchlight: true }, blink: true,
@@ -115,7 +115,7 @@ colors and patterns only: no operator names, words or logos.
 ## Bobbin, the paraglider
 
 ```js
-import { buildBobbin, BOBBIN_PRESETS } from '@lewismoten/avioweave-hangar';
+import { buildBobbin, BOBBIN_PRESETS } from '@avioweave/hangar';
 const glider = buildBobbin({ ...BOBBIN_PRESETS[1], paramotor: true });   // the sunrise scheme, with a paramotor
 scene.add(glider.group);                                                  // shown flying; the floor is y = 0
 glider.update({ brakes: { left: 0, right: 0.3 }, speedbar: 0, rpm: 2400, lights: { strobe: true }, blink: true }, dt);
@@ -199,7 +199,7 @@ Needle also takes AeroWeave mask liveries: a design folder with `livery.json` an
 2048 x 768, body 2048 x 512, nose 768 x 512, fin 1024 x 1024). It is an extra option on top of the patterns:
 
 ```js
-import { buildNeedle, loadLiveryDesign, loadLiveryAtlas } from '@lewismoten/avioweave-hangar';
+import { buildNeedle, loadLiveryDesign, loadLiveryAtlas } from '@avioweave/hangar';
 const plane = buildNeedle();
 await plane.applyDesign('liveries/C09-Tailored-Tip/livery.json');   // or setDesign(design, await loadLiveryAtlas(design))
 plane.setDesign(null);                                               // back to the procedural pattern
@@ -225,7 +225,7 @@ plane.setDesign(null);                                               // back to 
 ### The livery picker and the AvioWeave Liveries site
 
 The demo's **Liveries** tab (next to Keys) loads designs live from the AvioWeave Liveries site. Both are project
-sites on `lewismoten.github.io`, so by default it reads `../avioweave-liveries/catalog.json` on the same origin and
+sites on `lewismoten.github.io`, so by default it reads `../liveries/catalog.json` on the same origin and
 takes thumbnails and masks straight from there: no livery images are copied into the hangar or its Pages.
 
 - Search by id, name, collection or series; the grid shows only designs for the shown model's aircraft type.
@@ -252,16 +252,16 @@ Pure helpers for other pages: `liveriesBase`, `loadLiveryCatalog`, `filterCatalo
 ## Using the models from another page
 
 `src/index.js` is the public entry, and it has no page or demo dependencies. A page on another path of the same
-site (the AvioWeave Liveries gallery at `/avioweave-liveries/`) can import it straight from the hangar's Pages
+site (the AvioWeave Liveries gallery at `/liveries/`) can import it straight from the hangar's Pages
 site with no build step. It imports `three` by its bare name, the same way the demo does, so the page **maps
 `three` with an import map**: to its own copy of three.js (0.160 or newer), or to the hangar's. Use one copy of
 three for the page and the models.
 
 ```html
-<script type="importmap">{ "imports": { "three": "../avioweave-hangar/demo/vendor/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../hangar/demo/vendor/three.module.min.js" } }</script>
 <script type="module">
   import * as THREE from 'three';
-  import { MODELS, buildModel, loadLiveryCatalog, designFromRecord } from '../avioweave-hangar/src/index.js';
+  import { MODELS, buildModel, loadLiveryCatalog, designFromRecord } from '../hangar/src/index.js';
   const cat = await loadLiveryCatalog('./');                       // this site's catalog.json
   const model = buildModel('needle', { registration: 'NWEAVE' });  // MODELS.needle.aircraftType === 'airplane'
   scene.add(model.group);
@@ -276,7 +276,7 @@ three for the page and the models.
 - Every built model has `wearsLiveries`, `setDesign(design | null)`, `applyDesign(design | url)` and
   `setDesignColors(colors)`. On a model that doesn't wear its type yet, `setDesign(null)` is fine and a design is
   refused with a clear error.
-- test/browser-liveries.mjs checks this from a page served at `/avioweave-liveries/` on the same server.
+- test/browser-liveries.mjs checks this from a page served at `/liveries/` on the same server.
 
 **Stable from 0.6.0.** The entry's exports, `MODELS` fields, the model factories and the livery methods above keep
 working in every later release; a breaking change to any of them needs a major version bump (to 1.0.0, then 2.0.0).
@@ -309,10 +309,10 @@ through (and suits a sleek plane that tucks its wheels away), a **spindle** is t
 Install it straight from GitHub (it is not on the npm registry):
 
 ```sh
-npm install three github:lewismoten/avioweave-hangar#v0.6.5
+npm install three github:avioweave/hangar#v0.6.5
 ```
 
-or in `package.json`: `"@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.5"`.
+or in `package.json`: `"@avioweave/hangar": "github:avioweave/hangar#v0.6.5"`.
 
 With a bundler (Vite, webpack, esbuild) just import it. Without one, map `three` with an import map and point at the
 files (copy `src/` anywhere you like):
@@ -400,7 +400,7 @@ You don't need to have flown to use the model. Here is what each moving part and
 ## API
 
 ```js
-import { buildNeedle, buildModel, MODELS, VERSION } from '@lewismoten/avioweave-hangar';
+import { buildNeedle, buildModel, MODELS, VERSION } from '@avioweave/hangar';
 ```
 
 ### `buildNeedle(options)` (also exported as `buildRetractablePlane`; `buildModel('needle', options)` does the same)
@@ -701,12 +701,12 @@ NODE_PATH=/path/to/node_modules node test/browser-liveries.mjs [liveries folder]
 NODE_PATH=/path/to/node_modules node test/browser-needle.mjs http://127.0.0.1:8080/ shots/    # Needle 0.6.1 review checks
 ```
 
-test/browser-liveries.mjs runs its own server that mimics `lewismoten.github.io`: this repo at `/avioweave-hangar/`
+test/browser-liveries.mjs runs its own server that mimics `lewismoten.github.io`: this repo at `/hangar/`
 and a liveries folder (default `test/fixtures/fleet`, three quarter-size Fleet designs; pass the full Fleet batch to
-try all of them) at `/avioweave-liveries/`. It picks designs in the picker and checks the rendered wingtip colors for
+try all of them) at `/liveries/`. It picks designs in the picker and checks the rendered wingtip colors for
 key, colorful and custom palettes, sends selections from a second page over BroadcastChannel and localStorage,
 checks a missing liveries site degrades quietly, and imports the public entry from a page at
-`/avioweave-liveries/` to build every model. The Fleet fixtures are for tests only; the demo never serves them.
+`/liveries/` to build every model. The Fleet fixtures are for tests only; the demo never serves them.
 
 test/browser-needle.mjs renders the same camera at high, medium and low for every scheme, wing pattern and two
 Fleet liveries and compares the mean color per region (wing leading edge, mid and trailing edge, tail, fin, fuselage,

@@ -3,7 +3,7 @@
 // flips only). PURE: runs in node and pages; only loadLiveryCatalog fetches.
 //
 // The hangar never copies livery images. A page points at a liveries site (by default the AvioWeave Liveries Pages
-// site on the same origin, '../avioweave-liveries/' next to '/avioweave-hangar/'), reads its catalog.json and loads the
+// site on the same origin, '../liveries/' next to '/hangar/'), reads its catalog.json and loads the
 // masks straight from there:
 //
 //   const cat = await loadLiveryCatalog(liveriesBase(location.href));        // { url, base, designs }
@@ -20,7 +20,7 @@ import { registrationSlots } from './registration.js';
 export const LIVERY_TYPES = ['airplane', 'helicopter', 'paraglider', 'balloon', 'blimp'];
 export const LIVERY_PALETTE_NAMES = ['default', 'colorful', 'custom'];
 /** Where the liveries site lives, relative to the hangar page (both are project sites on lewismoten.github.io). */
-export const DEFAULT_LIVERIES_BASE = '../avioweave-liveries/';
+export const DEFAULT_LIVERIES_BASE = '../liveries/';
 /** The gallery's live link: BroadcastChannel name and localStorage key of the last selection. */
 export const LIVERY_CHANNEL = 'avioweave-livery';
 export const LIVERY_SELECTION_KEY = 'avioweave.livery.selection';

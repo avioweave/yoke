@@ -16,7 +16,7 @@ const buttonsWith = (...numbers) => Array.from({ length: 35 }, (_, i) => numbers
 test('package.json version is the VERSION in src/index.js', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.version, VERSION);
-  assert.equal(pkg.name, '@lewismoten/avioweave-yoke');
+  assert.equal(pkg.name, '@avioweave/yoke');
 });
 
 test('35 buttons, numbered 1-35 once each, every one named', () => {

@@ -21,7 +21,7 @@ for (const f of ['src', 'README.md', 'LICENSE', 'package.json']) cpSync(join(fro
 let commit = '';
 try {
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  commit = (lock.packages?.['node_modules/@lewismoten/avioweave-hangar']?.resolved || '').split('#')[1] || '';
+  commit = (lock.packages?.['node_modules/@avioweave/hangar']?.resolved || '').split('#')[1] || '';
 } catch { /* no lock file */ }
-writeFileSync(join(to, 'VERSION.md'), `# Vendored AvioWeave Hangar\n\nCopied by \`npm run sync-hangar\` from the installed package. Do not edit these files here:\nchange the hangar repository, tag a release, bump the version in package.json, then sync again.\n\n- Package: ${pkg.name}\n- Version: ${pkg.version}\n- Commit: ${commit || 'unknown'}\n- Source: https://github.com/lewismoten/avioweave-hangar\n`);
+writeFileSync(join(to, 'VERSION.md'), `# Vendored AvioWeave Hangar\n\nCopied by \`npm run sync-hangar\` from the installed package. Do not edit these files here:\nchange the hangar repository, tag a release, bump the version in package.json, then sync again.\n\n- Package: ${pkg.name}\n- Version: ${pkg.version}\n- Commit: ${commit || 'unknown'}\n- Source: https://github.com/avioweave/hangar\n`);
 console.log(`Copied ${pkg.name} ${pkg.version}${commit ? ' (' + commit.slice(0, 7) + ')' : ''} into demo/vendor/avioweave-hangar/`);

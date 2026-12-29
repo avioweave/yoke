@@ -1,5 +1,5 @@
 // The demo's copy of the 3D airplane (demo/vendor/avioweave-hangar/, written by `npm run sync-hangar`) must be exactly
-// the installed @lewismoten/avioweave-hangar package, so the AvioWeave demos can't drift apart.
+// the installed @avioweave/hangar package, so the AvioWeave demos can't drift apart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -13,7 +13,7 @@ const list = (dir, only) => files(dir).map((p) => relative(dir, p)).filter((p) =
 const SHIPPED = ['src', 'README.md', 'LICENSE', 'package.json'];
 
 test('the vendored hangar is the version package.json asks for', () => {
-  const want = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies['@lewismoten/avioweave-hangar'];
+  const want = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies['@avioweave/hangar'];
   const have = JSON.parse(readFileSync(join(vendored, 'package.json'), 'utf8')).version;
   assert.match(want, /#v(\d+\.\d+\.\d+)$/);
   assert.equal(have, /#v(\d+\.\d+\.\d+)$/.exec(want)[1], `vendored ${have}, package.json wants ${want}: run npm install && npm run sync-hangar`);

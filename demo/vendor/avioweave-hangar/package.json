@@ -1,5 +1,5 @@
 {
-  "name": "@lewismoten/avioweave-hangar",
+  "name": "@avioweave/hangar",
   "version": "0.6.5",
   "description": "AvioWeave Hangar: AvioWeave's own 3D vehicle models for three.js: Needle, a generic low-wing trainer with retractable gear, Whorl, a generic light helicopter, and Bobbin, a generic paraglider with an optional paramotor, each in three levels of detail on one shared paint system. Part of the AvioWeave family.",
   "type": "module",
@@ -36,11 +36,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lewismoten/avioweave-hangar.git"
+    "url": "git+https://github.com/avioweave/hangar.git"
   },
-  "homepage": "https://lewismoten.github.io/avioweave-hangar/",
+  "homepage": "https://avioweave.github.io/hangar/",
   "bugs": {
-    "url": "https://github.com/lewismoten/avioweave-hangar/issues"
+    "url": "https://github.com/avioweave/hangar/issues"
   },
   "devDependencies": {
     "three": "^0.170.0"

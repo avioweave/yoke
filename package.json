@@ -1,5 +1,5 @@
 {
-  "name": "@lewismoten/avioweave-yoke",
+  "name": "@avioweave/yoke",
   "version": "0.1.3",
   "description": "AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator peripherals.",
   "type": "module",
@@ -28,13 +28,16 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lewismoten/avioweave-yoke.git"
+    "url": "git+https://github.com/avioweave/yoke.git"
   },
-  "homepage": "https://lewismoten.github.io/avioweave-yoke/",
+  "homepage": "https://avioweave.github.io/yoke/",
   "bugs": {
-    "url": "https://github.com/lewismoten/avioweave-yoke/issues"
+    "url": "https://github.com/avioweave/yoke/issues"
   },
   "devDependencies": {
-    "@lewismoten/avioweave-hangar": "github:lewismoten/avioweave-hangar#v0.6.5"
+    "@avioweave/hangar": "github:avioweave/hangar#v0.6.5"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
