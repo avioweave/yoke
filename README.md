@@ -6,6 +6,8 @@ AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
+**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+
 This library reads a USB flight yoke straight from a web page: how far it is turned (roll) and pushed or pulled
 (pitch), the hat switch, the twelve buttons and rockers on its two handles, the row of nine master, avionics and light
 switches, and the five-position ignition key. It turns the raw reports into plain values and events
