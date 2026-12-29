@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <title>AvioWeave Yoke demo</title>
 <meta name="description" content="Read a USB flight yoke in the browser (WebHID, or the Gamepad API) and fly a 3D airplane's ailerons, elevator, lights and engine with it. Works without hardware too.">
 <link rel="stylesheet" href="demo/style.css">
@@ -10,7 +13,7 @@
 </head>
 <body>
 <header>
-  <h1>AvioWeave Yoke <small>demo</small></h1>
+  <h1><a href="https://avioweave.github.io/" title="AvioWeave: all the libraries" style="margin-right:.4em;text-decoration:none"><img src="brand/avioweave-icon-rounded.svg" alt="AvioWeave home" width="22" height="22" style="vertical-align:-0.2em;border:0"></a>AvioWeave Yoke <small>demo</small></h1>
   <section id="connectBox">
     <button type="button" id="connect" title="Pick the yoke in the browser's window (WebHID: every button)">Connect yoke</button>
     <button type="button" id="useGamepad" title="Read the yoke as a game controller: works in more browsers, but the key's L, BOTH and START (buttons 33-35) are missing">Use as game controller</button>
