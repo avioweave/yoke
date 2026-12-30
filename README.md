@@ -2,6 +2,9 @@
 
 # AvioWeave Yoke
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 ![AvioWeave Yoke: From browser to cockpit](docs/social-preview-640.jpg)
 
 AvioWeave Yoke. Part of the AvioWeave family of browser-based flight simulator peripherals. AvioWeave is a collection
